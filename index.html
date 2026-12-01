@@ -517,6 +517,13 @@ header,.top{background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(12px);
 .wrow b{font-weight:500}.wrow span{font-size:12px;color:var(--on3)}
 .wnew{display:flex;gap:8px;padding:6px 6px 10px}
 .wnew input{flex:1;min-width:0}
+.bl-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.bl-kpis div{background:var(--sunken);border-radius:12px;padding:10px 12px}.bl-kpis b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em}.bl-kpis b.w{color:var(--warn)}.bl-kpis span{font-size:12px;color:var(--ink3)}
+.bl-pts{display:grid;gap:10px;margin-top:10px}.bl-pt{display:grid;grid-template-columns:8px 1fr;gap:10px;align-items:start}.bl-pt i{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--good)}.bl-pt.watch i{background:var(--warn)}.bl-pt.gap i{background:var(--ink3)}.bl-pt b{display:block;font-size:14px}.bl-pt span{font-size:13px;color:var(--ink2);line-height:1.45}
+.bl-act{margin:6px 0 0 18px;padding:0;font-size:13px;color:var(--ink2);line-height:1.5}.bl-act li{margin-bottom:4px}
+.bl-rows{margin-top:6px}.bl-row{display:grid;grid-template-columns:1fr 132px;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.bl-row:first-child{border-top:0}
+.bl-l b{display:block;font-size:14px;font-weight:550}.bl-l span{display:block;font-size:12px;color:var(--ink3);margin-top:2px;font-variant-numeric:tabular-nums}.bl-l em{display:block;font-style:normal;font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.4}
+.bl-r{text-align:right}.bl-v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.bl-v.f{color:var(--warn)}.bl-v small{font-size:10px;font-weight:600;margin-left:6px;padding:2px 6px;border-radius:99px;background:rgba(217,138,28,.12);vertical-align:2px}.bl-u{font-size:11px;color:var(--ink3);margin-top:1px}
+.bl-bar{position:relative;height:6px;border-radius:3px;background:var(--line);margin-top:8px}.bl-ok{position:absolute;top:0;bottom:0;border-radius:3px;background:rgba(42,157,111,.25)}.bl-bar b{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--ink3);opacity:.45}.bl-bar b.now{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink);opacity:1;box-shadow:0 0 0 2px var(--card)}
 </style>
 
 </head>
@@ -580,7 +587,7 @@ function passwordPrompt(){
 function showSignin(){$("#signin").hidden=false;$("#app").hidden=true;$("#topbar").hidden=true;}
 function hideSignin(){$("#signin").hidden=true;$("#app").hidden=false;$("#topbar").hidden=false;}
 
-const S={chat:[],weeks:{},runs:{},log:{},lifts:{},meals:{},notes:[],settings:{vdot:52,goalMarathon:"2:57:00"},db:null,loaded:false};
+const S={chat:[],bloods:{},weeks:{},runs:{},log:{},lifts:{},meals:{},notes:[],settings:{vdot:52,goalMarathon:"2:57:00"},db:null,loaded:false};
 const UI={tab:"today",sel:null,openWeek:null,recipe:4};
 try{const t=localStorage.getItem("mt-tab"); if(t&&t!=="runs") UI.tab=t;}catch(e){}
 
@@ -1332,8 +1339,43 @@ function vCoach(){
   const older=daily.slice(1).concat(flags.filter(n=>!recentFlags.slice(0,2).includes(n)));
   if(older.length)h+='<details class="card pad older"><summary><span class="eb">Earlier notes · '+older.length+'</span></summary>'+older.sort((x,y)=>String(y.date).localeCompare(String(x.date))).map(n=>'<div class="old-n"><div class="eb">'+esc(n.date?fD(n.date,true):"")+'</div><b>'+esc(n.title||"")+'</b><div class="sub">'+esc(n.body||"")+'</div></div>').join("")+'</details>';
   h+='</div><div class="stack">';
+  h+=bloodsCard();
   METHOD.forEach((m,i)=>h+='<section class="card pad"><div class="eb">'+p2(i+1)+' · '+esc(m.k)+'</div><h2>'+esc(m.h)+'</h2><div class="prose">'+m.p.map(p=>'<p>'+esc(p)+'</p>').join("")+'</div>'+(m.r?'<div class="ref">'+esc(m.r)+'</div>':'')+'</section>');
   h+='</div></div>'; return h;
+}
+
+/* Bloods */
+function bloodsCard(){const b=S.bloods||{},ds=Object.keys(b).filter(k=>/^\d{4}-/.test(k)).sort();if(!ds.length)return "";const last=ds[ds.length-1],fl=(b[last].results||[]).filter(r=>bFlag(r)).length;
+  return '<section class="card pad"><div class="eb acc">Blood work · '+bD(last)+'</div><h2>'+esc((b.summary&&b.summary.title)||"Your results")+'</h2><div class="sub">'+ds.length+' draws · '+(b[last].results||[]).length+' markers · '+fl+' flagged</div><button class="btn ghost" style="margin-top:12px" data-tab="bloods">Open blood work</button></section>';}
+
+function bD(d){const x=pISO(d);return x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()]+' '+x.getFullYear();}
+function bNum(v){if(typeof v==="number")return v;const m=String(v).match(/[\d.]+/);return m?+m[0]:NaN;}
+function bFlag(r){const n=bNum(r.v);if(isNaN(n))return "";if(typeof r.v==="string"&&/^</.test(r.v))return "";if(r.hi!=null&&n>r.hi&&!(typeof r.v==="string"&&/^>/.test(r.v)))return "hi";if(r.lo!=null&&n<r.lo)return "lo";return "";}
+function bBar(rows,last){const lo=last.lo,hi=last.hi;if(lo==null&&hi==null)return "";
+  const vals=rows.map(x=>bNum(x.v)).filter(n=>!isNaN(n));const a=lo!=null?lo:0,b=hi!=null?hi:Math.max(lo*2,...vals);
+  const span=b-a, mn=Math.min(a-span*.15,...vals), mx=Math.max(b+span*.15,...vals), P=n=>((n-mn)/(mx-mn)*100).toFixed(1);
+  return '<div class="bl-bar"><i class="bl-ok" style="left:'+P(a)+'%;width:'+(P(b)-P(a))+'%"></i>'+rows.map((x,i)=>{const n=bNum(x.v);return isNaN(n)?"":'<b class="'+(i===rows.length-1?"now":"")+'" style="left:'+P(n)+'%"></b>';}).join("")+'</div>';}
+function vBloods(){
+  let h='<button class="btn ghost" data-tab="coach" style="margin-bottom:10px">Back to Coach</button>';
+  h+=head("Health","Blood work","Every panel you've had, latest first, with trends across draws.");
+  const docs=S.bloods||{}, draws=Object.keys(docs).filter(k=>/^\d{4}-/.test(k)).sort(), sum=docs.summary;
+  if(!draws.length)return h+'<section class="card pad"><div class="empty">No results yet. Send the PDF in chat and it gets added here.</div></section>';
+  const last=draws[draws.length-1], byK={};
+  draws.forEach(d=>(docs[d].results||[]).forEach(r=>{(byK[r.k]=byK[r.k]||[]).push({...r,d});}));
+  const latest=docs[last].results||[], flagged=latest.filter(r=>bFlag(r));
+  h+='<section class="card pad" style="margin-bottom:14px"><div class="ch"><div class="eb acc">Latest draw · '+bD(last)+'</div><span class="sub mono">'+draws.length+' draws</span></div>'+
+     '<div class="bl-kpis"><div><b>'+latest.length+'</b><span>markers</span></div><div><b>'+(latest.length-flagged.length)+'</b><span>in range</span></div><div><b class="'+(flagged.length?"w":"")+'">'+flagged.length+'</b><span>flagged</span></div></div>'+
+     (sum?'<h2 style="margin-top:14px">'+esc(sum.title||"")+'</h2><div class="bl-pts">'+(sum.points||[]).map(p=>'<div class="bl-pt '+p[0]+'"><i></i><div><b>'+esc(p[1])+'</b><span>'+esc(p[2])+'</span></div></div>').join("")+'</div>'+
+       ((sum.actions||[]).length?'<div class="eb" style="margin-top:14px">What to do</div><ol class="bl-act">'+sum.actions.map(a=>'<li>'+esc(a)+'</li>').join("")+'</ol>':''):'')+'</section>';
+  if(sum&&sum.pending)h+='<section class="card pad" style="margin-bottom:14px"><div class="eb">Referral, no results loaded yet · '+bD(sum.pending.referred)+'</div><div class="sub" style="margin-top:6px">'+esc(sum.pending.tests)+'</div></section>';
+  const groups=[];latest.concat(...draws.map(d=>docs[d].results||[])).forEach(r=>{if(!groups.includes(r.g))groups.push(r.g);});
+  groups.forEach(g=>{const keys=[];draws.slice().reverse().forEach(d=>(docs[d].results||[]).forEach(r=>{if(r.g===g&&!keys.includes(r.k))keys.push(r.k);}));
+    h+='<section class="card pad" style="margin-bottom:14px"><div class="eb acc">'+esc(g)+'</div><div class="bl-rows">'+keys.map(k=>{const rows=byK[k],L=rows[rows.length-1],f=bFlag(L),old=L.d!==last;
+      const rng=L.lo!=null&&L.hi!=null?L.lo+" to "+L.hi:L.hi!=null?"under "+L.hi:L.lo!=null?"over "+L.lo:"";
+      return '<div class="bl-row"><div class="bl-l"><b>'+esc(L.n)+'</b><span>'+(rows.length>1?rows.map(x=>esc(String(x.v))).join(" → "):"")+(old?(rows.length>1?" · ":"")+"last tested "+bD(L.d):"")+'</span>'+(L.note?'<em>'+esc(L.note)+'</em>':'')+'</div>'+
+        '<div class="bl-r"><div class="bl-v'+(f?" f":"")+'">'+esc(String(L.v))+(f?'<small>'+(f==="hi"?"High":"Low")+'</small>':'')+'</div><div class="bl-u">'+esc([L.u,rng].filter(Boolean).join(' · '))+'</div>'+bBar(rows,L)+'</div></div>';}).join("")+'</div></section>';});
+  h+='<div class="sub" style="margin:4px 2px 20px">Draws: '+draws.map(d=>bD(d)+(docs[d].fasting?" (fasting)":"")).join(", ")+'. A read of the numbers, not medical advice.</div>';
+  return h;
 }
 
 const METHOD=[
@@ -2353,7 +2395,7 @@ function gymCtx(){const a=liftAgg(addD(TODAY,-27),TODAY);if(!a.n)return "GYM: no
 /* Shell */
 const TABS=[["today","Today"],["plan","Plan"],["fitness","Fitness"],["gym","Gym"],["meals","Meals"],["coach","Coach"]];
 function render(){
-  const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vMeals,runs:vRuns,coach:vCoach}[UI.tab]||vToday;
+  const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vMeals,runs:vRuns,coach:vCoach,bloods:vBloods}[UI.tab]||vToday;
   $("#app").innerHTML=v();
   if(S.db)passwordPrompt();
   $("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'">'+t[1]+'</button>').join("");
@@ -2417,6 +2459,7 @@ function startData(){
   db.collection("runs").onSnapshot(s=>{S.runs={};s.docs.forEach(d=>{if(d.exists)S.runs[d.id]=d.data();});sched();},()=>{});
   db.collection("lifts").onSnapshot(s=>{S.lifts={};s.docs.forEach(d=>{if(d.exists)S.lifts[d.id]=d.data();});sched();},()=>{});
   db.collection("meals").onSnapshot(s=>{S.meals={};s.docs.forEach(d=>{if(d.exists)S.meals[d.id]=d.data();});sched();},()=>{});
+  db.collection("bloods").onSnapshot(s=>{S.bloods={};s.docs.forEach(d=>{if(d.exists)S.bloods[d.id]=d.data();});sched();},()=>{});
   db.collection("log").onSnapshot(s=>{S.log={};s.docs.forEach(d=>{if(d.exists)S.log[d.id]=d.data();});sched();},()=>{});
   db.collection("notes").onSnapshot(s=>{S.notes=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));sched();},()=>{});
   db.collection("chat").onSnapshot(s=>{S.chat=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.ts||"").localeCompare(String(b.ts||"")));sched();},()=>{});
