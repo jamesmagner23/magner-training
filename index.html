@@ -1367,7 +1367,7 @@ function vBloods(){
      '<div class="bl-kpis"><div><b>'+latest.length+'</b><span>markers</span></div><div><b>'+(latest.length-flagged.length)+'</b><span>in range</span></div><div><b class="'+(flagged.length?"w":"")+'">'+flagged.length+'</b><span>flagged</span></div></div>'+
      (sum?'<h2 style="margin-top:14px">'+esc(sum.title||"")+'</h2><div class="bl-pts">'+(sum.points||[]).map(p=>'<div class="bl-pt '+p[0]+'"><i></i><div><b>'+esc(p[1])+'</b><span>'+esc(p[2])+'</span></div></div>').join("")+'</div>'+
        ((sum.actions||[]).length?'<div class="eb" style="margin-top:14px">What to do</div><ol class="bl-act">'+sum.actions.map(a=>'<li>'+esc(a)+'</li>').join("")+'</ol>':''):'')+'</section>';
-  if(sum&&sum.pending)h+='<section class="card pad" style="margin-bottom:14px"><div class="eb">Referral, no results loaded yet · '+bD(sum.pending.referred)+'</div><div class="sub" style="margin-top:6px">'+esc(sum.pending.tests)+'</div></section>';
+  if(sum&&sum.pending)h+='<section class="card pad" style="margin-bottom:14px"><div class="eb">'+(sum.pending.referred?'Referral, no results loaded yet · '+bD(sum.pending.referred):'Still to come from the lab')+'</div><div class="sub" style="margin-top:6px">'+esc(sum.pending.tests)+'</div></section>';
   const groups=[];latest.concat(...draws.map(d=>docs[d].results||[])).forEach(r=>{if(!groups.includes(r.g))groups.push(r.g);});
   groups.forEach(g=>{const keys=[];draws.slice().reverse().forEach(d=>(docs[d].results||[]).forEach(r=>{if(r.g===g&&!keys.includes(r.k))keys.push(r.k);}));
     h+='<section class="card pad" style="margin-bottom:14px"><div class="eb acc">'+esc(g)+'</div><div class="bl-rows">'+keys.map(k=>{const rows=byK[k],L=rows[rows.length-1],f=bFlag(L),old=L.d!==last;
