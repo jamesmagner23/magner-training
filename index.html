@@ -533,6 +533,13 @@ header,.top{background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(12px);
 .moremenu[hidden]{display:none}
 .moremenu button{text-align:left;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:500}
 .moremenu button:hover,.moremenu button[aria-current="page"]{background:var(--sunken)}
+section.card.hastog{position:relative}
+section.card.hastog>.ch,section.card.hastog>.eb:first-of-type,section.card.hastog>h2:first-of-type{padding-right:40px}
+.ctog{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;background:var(--sunken);display:flex;align-items:center;justify-content:center;z-index:2}
+.ctog::before{content:"";width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:translateY(2px) rotate(-135deg);transition:transform .2s}
+section.card.mini .ctog::before{transform:translateY(-2px) rotate(45deg)}
+section.card.mini>*:not(.ctog):not(.ch):not(.eb):not(h2){display:none!important}
+section.card.mini{padding-bottom:16px}
 </style>
 
 </head>
@@ -809,9 +816,9 @@ function vToday(){
   if(date===TODAY&&!UI.sel&&(+d.km||d.kind==="cross")&&status(d)==="done"){
     const nx=Object.values(idx).map(x=>x.d).filter(x=>x.date>TODAY&&(+x.km||["cross","strength"].includes(x.kind))).sort((a,b)=>a.date.localeCompare(b.date))[0];
     heroDate=nx?nx.date:null;hero=doneCard(d)+(nx?sessionCard(nx,weekOf(nx.date),nx.date===addD(TODAY,1)?"Tomorrow":"Next up"):"");}
-  h+='<div class="cols two"><div class="stack">'+hero;
+  let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
+  h+='<div class="cols two"><div class="stack">'+heroA;
    let nextCard="";if(next&&next.date!==d.date&&next.date!==heroDate)nextCard='<section class="card pad z-'+sessZone(next)+'" style="border-left:3px solid var(--zc)"><div class="eb acc">Next key session · '+fD(next.date,true)+'</div><h2>'+esc(next.title)+'</h2><div class="sub mono" style="margin-top:4px">'+next.km+' km</div><button class="btn ghost" style="margin-top:12px" data-day="'+next.date+'">View session</button></section>';
-  h+='</div><div class="stack">';
   const days7=w.days.length>7?w.days.slice(dayPos(w),dayPos(w)+7):w.days;
   {const dts=days7.map(x=>x.date); const {t}=weekTotals(dts); const tot=Object.values(t).reduce((q,s2)=>({n:q.n+s2.n,sec:q.sec+s2.sec,tss:q.tss+s2.tss}),{n:0,sec:0,tss:0}); const runWeek=P>0||A>0; const ft=lastFoot(dts);
   h+='<section class="card pad wkcard"><div class="ch"><div><div class="eb">'+fD(days7[0].date)+' to '+fD(days7[days7.length-1].date)+'</div><h2>This week</h2></div><div class="wk-big">'+(runWeek?A.toFixed(1)+'<span class="sub"> / '+Math.round(P)+' km</span>':fHM(tot.sec)+'<span class="sub"> trained</span>')+'</div></div>'+
@@ -821,6 +828,7 @@ function vToday(){
     (runWeek?'<div class="m"><div class="k">Key sessions</div><div class="v">'+qd+'<small>/ '+qual.length+'</small></div></div>':'')+
     '<div class="m"><div class="k">Elevation</div><div class="v">'+Math.round(dts.reduce((q,dd)=>q+Object.values(S.runs).filter(r=>r.date===dd&&isRun(r)).reduce((a,r)=>a+(+r.elev||+r.ascent||0),0),0))+'<small>m</small></div></div>'+
     '</div><button class="linkrow" type="button" data-wkopen="'+days7[0].date+'"><span>Week detail</span><span aria-hidden="true">›</span></button></section>';}
+  h+='</div><div class="stack">'+heroB;
    h+=nextCard;
   h+='<section><div class="days">'+days7.map(x=>dayRow(x)).join("")+'</div></section>';
   h+=paceCard(true);
@@ -2397,6 +2405,14 @@ function gymCtx(){const a=liftAgg(addD(TODAY,-27),TODAY);if(!a.n)return "GYM: no
 
 /* Shell */
 const TABS=[["today","Today"],["plan","Plan"],["fitness","Fitness"],["gym","Gym"],["bloods","Health"]];
+/* Collapsible cards (Today) */
+function cKey(sec){const h2=sec.querySelector("h2"),eb=sec.querySelector(".eb");let k=eb?eb.textContent.split("·")[0].trim():"";if(!k||/\d/.test(k))k=h2?h2.textContent.trim():k;return UI.tab+":"+k;}
+function cGet(){try{return JSON.parse(localStorage.getItem("mt-mini")||"{}");}catch(e){return {};}}
+function addCollapse(root){const st=cGet();root.querySelectorAll("section.card").forEach(sec=>{if(sec.querySelector(":scope>.ctog"))return;const k=cKey(sec);sec.classList.add("hastog");if(st[k])sec.classList.add("mini");
+  const b=document.createElement("button");b.type="button";b.className="ctog";b.setAttribute("aria-label",st[k]?"Expand":"Minimise");b.setAttribute("aria-expanded",String(!st[k]));
+  b.onclick=e=>{e.stopPropagation();const m=sec.classList.toggle("mini");const s2=cGet();if(m)s2[k]=1;else delete s2[k];try{localStorage.setItem("mt-mini",JSON.stringify(s2));}catch(_){}b.setAttribute("aria-expanded",String(!m));b.setAttribute("aria-label",m?"Expand":"Minimise");};
+  sec.prepend(b);});}
+
 function render(){
   const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vMeals,runs:vRuns,coach:vCoach,bloods:vBloods}[UI.tab]||vToday;
   $("#app").innerHTML=v();
@@ -2405,6 +2421,7 @@ function render(){
   $("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'">'+t[1]+'</button>').join("");
   $("#raceChip").innerHTML='Ballarat <b>'+Math.max(0,dBetween(TODAY,RACE_DATE))+'d</b>';
   $("#fab").style.display=S.db?"":"none";
+  if(UI.tab==="today")addCollapse($("#app"));
   bind($("#app")); scrollTo(0,y);
 }
 function setTab(t){UI.tab=t;UI.sel=null;try{localStorage.setItem("mt-tab",t);}catch(e){}closeSheet();render();scrollTo(0,0);}
