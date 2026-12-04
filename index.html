@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -560,6 +560,13 @@ section.card.mini{padding-bottom:16px}
 .eng-path{fill:none;stroke:#2A9D6F;stroke-width:2;stroke-dasharray:3 5;stroke-linecap:round;opacity:.7}
 .eng-goal{stroke:var(--ink3);stroke-width:1;stroke-dasharray:2 4}.eng-dot{fill:#fff;stroke:#2A9D6F;stroke-width:3}
 .eng-t{font-size:10.5px;fill:var(--ink3);font-family:var(--sans)}.eng-t.b{fill:var(--ink);font-weight:600;font-size:12px}
+button,a,input,select,textarea,label,summary{touch-action:manipulation}
+.stp input,.sheet.lg input,.sheet.lg textarea{font-size:16px!important}
+.gtabs{margin-top:14px}
+.gtr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}.gtr:first-child{border-top:0}
+.gtr b{font-weight:500}.gtr .sub{font-size:12px}.gtr .up{color:var(--good)}.gtr .dn{color:var(--bad)}.gtr .fl{color:var(--ink3)}
+.gtr-v{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.gfb .ch{display:none}
 </style>
 
 </head>
@@ -2290,29 +2297,45 @@ function vGym(){
   const draft=gymDraft();
   const it=dayIndex()[TODAY]; const plannedTpl=it?tplFromPlan(it.d):null;
   let h=head("Strength","Gym","Log sets fast, see what each session hit, and track the trend. Your last numbers are filled in for you.");
-  h+='<section class="dk pad gymstart">';
-  if(draft)h+='<div class="eb">In progress</div><h2>'+esc(draft.name)+'</h2><div class="lede">'+doneCount(draft)+' sets ticked · started '+(draft.start||"").slice(0,5)+'</div><button class="btn block" type="button" data-gymresume style="margin-top:12px">Resume session</button>';
+  let startH='';
+  startH+='<section class="dk pad gymstart">';
+  if(draft)startH+='<div class="eb">In progress</div><h2>'+esc(draft.name)+'</h2><div class="lede">'+doneCount(draft)+' sets ticked · started '+(draft.start||"").slice(0,5)+'</div><button class="btn block" type="button" data-gymresume style="margin-top:12px">Resume session</button>';
   else{
-    h+='<div class="eb">Start a session</div><h2>'+(plannedTpl?'Today: '+esc(TEMPLATES[plannedTpl].name):'Log a gym session')+'</h2><div class="lede">Tick each set as you go. Weights from last time are already in.</div>';
-    if(plannedTpl)h+='<button class="btn block" type="button" data-gymtpl="'+plannedTpl+'" style="margin-top:12px">Start '+esc(TEMPLATES[plannedTpl].name)+'</button>';
+    startH+='<div class="eb">Start a session</div><h2>'+(plannedTpl?'Today: '+esc(TEMPLATES[plannedTpl].name):'Log a gym session')+'</h2><div class="lede">Tick each set as you go. Weights from last time are already in.</div>';
+    if(plannedTpl)startH+='<button class="btn block" type="button" data-gymtpl="'+plannedTpl+'" style="margin-top:12px">Start '+esc(TEMPLATES[plannedTpl].name)+'</button>';
     const mine={};lifts().forEach(l=>{const n=(l.name||"").trim();if(n)mine[n.toLowerCase()]=l;});
     const mineL=Object.values(mine).sort((x,y)=>String(y.date+y.start).localeCompare(String(x.date+x.start)));
     const row=(attr,name,sub)=>'<button type="button" class="wrow" '+attr+'><span><b>'+esc(name)+'</b><span style="display:block">'+sub+'</span></span><span>›</span></button>';
-    h+='<details class="wfold"'+(UI.wOpen?' open':'')+' id="wFold"><summary><span>Workouts <span style="opacity:.6;font-weight:400">('+(mineL.length+Object.keys(TEMPLATES).length)+')</span></span><span class="chev">▾</span></summary>';
-    h+='<div class="wgrp">';
-    if(mineL.length)h+='<div class="wlab">My workouts</div>'+mineL.map(l=>row('data-gymtpl="copy:'+l.id+'"',l.name,'Last done '+fD(l.date)+' · '+(l.ex||[]).length+' exercise'+((l.ex||[]).length===1?'':'s'))).join("");
-    h+='<div class="wlab">Templates</div>'+Object.keys(TEMPLATES).filter(k=>k!==plannedTpl).map(k=>row('data-gymtpl="'+k+'"',TEMPLATES[k].name,TEMPLATES[k].ex.length+' exercises')).join("");
-    h+=row('data-gymtpl="blank"',"Empty session","Add exercises as you go")+'<div class="wlab">New workout</div><div class="wnew"><input id="wNewName" type="text" placeholder="Name it, e.g. Home KB circuit" aria-label="New workout name"><button class="btn" type="button" data-gymnew>Create</button></div></div></details>';}
-  h+='</section>';
+    startH+='<details class="wfold"'+(UI.wOpen?' open':'')+' id="wFold"><summary><span>Workouts <span style="opacity:.6;font-weight:400">('+(mineL.length+Object.keys(TEMPLATES).length)+')</span></span><span class="chev">▾</span></summary>';
+    startH+='<div class="wgrp">';
+    if(mineL.length)startH+='<div class="wlab">My workouts</div>'+mineL.map(l=>row('data-gymtpl="copy:'+l.id+'"',l.name,'Last done '+fD(l.date)+' · '+(l.ex||[]).length+' exercise'+((l.ex||[]).length===1?'':'s'))).join("");
+    startH+='<div class="wlab">Templates</div>'+Object.keys(TEMPLATES).filter(k=>k!==plannedTpl).map(k=>row('data-gymtpl="'+k+'"',TEMPLATES[k].name,TEMPLATES[k].ex.length+' exercises')).join("");
+    startH+=row('data-gymtpl="blank"',"Empty session","Add exercises as you go")+'<div class="wlab">New workout</div><div class="wnew"><input id="wNewName" type="text" placeholder="Name it, e.g. Home KB circuit" aria-label="New workout name"><button class="btn" type="button" data-gymnew>Create</button></div></div></details>';}
+  startH+='</section>';
   const ls=lifts();
-  if(!ls.length){h+='<section class="card pad" style="margin-top:14px"><div class="empty">Your first logged session shows here with the muscles it hit, the total weight lifted, and weekly, monthly and yearly totals.</div></section>';return h;}
+  if(!ls.length){h+=startH+'<section class="card pad" style="margin-top:14px"><div class="empty">Your first logged session shows here with the muscles it hit, the total weight lifted, and weekly, monthly and yearly totals.</div></section>';return h;}
   const [a,b]=gymPeriod(UI.gymP), A=liftAgg(a,b), rr=runRate();
   const wk=weeklyTonnage(12), wmx=Math.max(1,...wk.map(x=>x.t));
-  h+='<div class="cols two" style="margin-top:14px"><div class="stack">';
-  h+='<section class="card pad"><div class="ch"><div><div class="eb">Total lifted</div><h2>'+(UI.gymP==="week"?"This week":UI.gymP==="month"?"Last 4 weeks":"This year")+'</h2></div><div class="seg" role="group" aria-label="Period">'+[["week","Week"],["month","4 weeks"],["year","Year"]].map(o=>'<button data-gymp="'+o[0]+'" aria-pressed="'+(UI.gymP===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+
+  const totH='<div class="ch"><div><div class="eb">Total lifted</div><h2>'+(UI.gymP==="week"?"This week":UI.gymP==="month"?"Last 4 weeks":"This year")+'</h2></div><div class="seg" role="group" aria-label="Period">'+[["week","Week"],["month","4 weeks"],["year","Year"]].map(o=>'<button data-gymp="'+o[0]+'" aria-pressed="'+(UI.gymP===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+
     '<div class="gbig">'+fT(A.t)+'</div>'+
     '<div class="metrics"><div class="m"><div class="k">Sessions</div><div class="v">'+A.n+'</div></div><div class="m"><div class="k">Sets</div><div class="v">'+A.sets+'</div></div><div class="m"><div class="k">Reps</div><div class="v">'+A.reps+'</div></div><div class="m"><div class="k">Annual run rate</div><div class="v">'+fT(rr)+'<small>/ yr</small></div></div></div>'+
-    '<div class="eb" style="margin-top:16px">Weekly, last 12 weeks</div><div class="wkt">'+wk.map(x=>'<span title="'+fD(x.m)+': '+fT(x.t)+'">'+(x.t?'<em>'+(x.t>=1000?(x.t/1000).toFixed(x.t>=10000?0:1):Math.round(x.t))+'</em>':'')+'<i style="height:'+Math.max(2,x.t/wmx*100*0.82).toFixed(1)+'%" class="'+(x.m===monOf(TODAY)?'cur':x.t?'done':'')+'"></i></span>').join("")+'</div><div class="wkt-lab"><span>'+fD(wk[0].m)+'</span><span>This week</span></div></section>';
+    '<div class="eb" style="margin-top:16px">Weekly, last 12 weeks</div><div class="wkt">'+wk.map(x=>'<span title="'+fD(x.m)+': '+fT(x.t)+'">'+(x.t?'<em>'+(x.t>=1000?(x.t/1000).toFixed(x.t>=10000?0:1):Math.round(x.t))+'</em>':'')+'<i style="height:'+Math.max(2,x.t/wmx*100*0.82).toFixed(1)+'%" class="'+(x.m===monOf(TODAY)?'cur':x.t?'done':'')+'"></i></span>').join("")+'</div><div class="wkt-lab"><span>'+fD(wk[0].m)+'</span><span>This week</span></div>';
+  UI.gymTab=UI.gymTab||"totals";
+  let trH='';{const since=addD(TODAY,-55);const by={};ls.filter(l=>l.date>=since).forEach(l=>(l.ex||[]).forEach(x=>{const e=EXI[x.id];if(!e)return;const ds=doneSets(x);if(!ds.length)return;const top=ds.slice().sort((p,q)=>((+q.w||0)-(+p.w||0))||((+q.r||0)-(+p.r||0)))[0];(by[x.id]=by[x.id]||[]).push({d:l.date,st:top,e});}));
+    const rows=Object.keys(by).filter(k=>by[k].length>=2).sort((x,y)=>by[y].length-by[x].length).slice(0,7).map(k=>{const L2=by[k].sort((p,q)=>p.d.localeCompare(q.d)),f=L2[0],l=L2[L2.length-1],e=f.e;
+      const sc=st=>e.t==="w"?(e1rm(st.w,st.r)||(+st.w||0)):(+st.r||0)+(+st.w||0);const dv=sc(l.st)-sc(f.st);const cls=dv>0.01?"up":dv<-0.01?"dn":"fl";
+      return '<div class="gtr"><div><b>'+esc(e.name)+'</b><div class="sub">'+L2.length+' sessions since '+fD(f.d)+'</div></div><div class="gtr-v"><span class="sub">'+esc(fSet(e,f.st))+'</span> → <b class="'+cls+'">'+esc(fSet(e,l.st))+'</b></div></div>';}).join("");
+    const m4=liftAgg(addD(TODAY,-27),TODAY);const lastLow=ls.slice().reverse().find(l=>(l.ex||[]).some(x=>{const e=EXI[x.id];return e&&LOWER.some(m=>e.p.includes(m));}));
+    const wks=[0,1,2,3,4,5,6,7].map(n=>{const m=addD(monOf(TODAY),-7*n);return ls.filter(l=>l.date>=m&&l.date<=addD(m,6)).length;}).reverse();
+    trH='<div class="eb" style="margin-top:16px">Top sets, last 8 weeks</div>'+(rows||'<div class="empty">Do the same lift twice and its trend shows here.</div>')+
+      '<div class="eb" style="margin-top:18px">Upper vs lower, last 4 weeks</div>'+(m4.sets?splitBar(m4.mus):'<div class="sub">No sets in the last 4 weeks.</div>')+
+      '<div class="metrics" style="margin-top:12px"><div class="m"><div class="k">Last lower body</div><div class="v" style="font-size:18px">'+(lastLow?dBetween(lastLow.date,TODAY)+'<small> days ago</small>':'None')+'</div></div><div class="m"><div class="k">Sessions a week</div><div class="v" style="font-size:18px">'+(wks.reduce((a,b2)=>a+b2,0)/8).toFixed(1)+'<small> avg, 8 wks</small></div></div></div>'+
+      '<div class="sub" style="margin-top:6px">Sessions per week: '+wks.join(" · ")+' (oldest to this week)</div>';}
+  const fbH=gymCoachCard().replace('<section class="card pad">','<div class="gfb" style="margin-top:14px">').replace(/<\/section>$/,'</div>');
+  h+='<section class="card pad gstats"><div class="seg gtabs-top" role="group" aria-label="View" style="margin-bottom:14px">'+[["totals","Totals"],["trends","Trends"],["feedback","Feedback"]].map(o=>'<button data-gymtab="'+o[0]+'" aria-pressed="'+(UI.gymTab===o[0])+'">'+o[1]+'</button>').join("")+'</div>'+
+    (UI.gymTab==="totals"?totH:UI.gymTab==="trends"?'<h2>Trends</h2>'+trH:'<h2>Coach feedback</h2>'+fbH)+'</section>';
+  h+='<div style="margin-top:14px">'+startH+'</div>';
+  h+='<div class="cols two" style="margin-top:14px"><div class="stack">';
   h+='<section class="card pad"><div class="eb">Sessions</div><h2>Recent</h2><div class="glist">'+ls.slice().reverse().slice(0,8).map(l=>{const s=sessStats(l);const top=Object.keys(s.mus).sort((x,y)=>s.mus[y]-s.mus[x]).slice(0,3).map(k=>MUSC[k]).join(", ");
     return '<button type="button" class="grow" data-liftopen="'+l.id+'"><span class="wkd-date">'+DOW[pISO(l.date).getDay()]+' '+pISO(l.date).getDate()+' '+MON[pISO(l.date).getMonth()]+'</span><span class="wkd-t">'+esc(l.name||"Session")+'<span class="sub">'+s.sets+' sets · '+esc(top)+'</span></span><span class="wkd-n">'+fT(s.t)+'</span><span class="r">›</span></button>';}).join("")+'</div></section>';
   h+='</div><div class="stack">';
@@ -2409,6 +2432,7 @@ function openLogger(L){
   const rest=sec=>{restEnd=Date.now()+sec*1000;clearInterval(restT);restT=setInterval(restTick,500);restTick();};
   const clock=()=>{const c=$("#lgMin");if(!c){clearInterval(UI.gymClk);return;}if(!L.t0||L.id)return;c.placeholder=Math.floor((Date.now()-L.t0)/60000);};
   clearInterval(UI.gymClk);UI.gymClk=setInterval(clock,15000);
+  const carry=(i,j,k)=>{const ss=L.ex[i].sets,v=ss[j][k];for(let n=j+1;n<ss.length;n++){if(ss[n].done)break;ss[n][k]=v;}};
   function bindL(){clock();restTick();
     $("#lgX").onclick=()=>{keep();closeSheet();render();};
     $("#lgName").oninput=e=>{L.name=e.target.value;keep();};
@@ -2418,8 +2442,8 @@ function openLogger(L){
     $("#lgDiscard").onclick=e=>{const b=e.currentTarget;if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent=L.id?"Tap again to drop changes":"Tap again to discard";setTimeout(()=>{if(b.isConnected){b.dataset.c="";b.textContent=L.id?"Discard changes":"Discard session";}},3000);return;}
       clearDraft();clearInterval(UI.gymClk);closeSheet();toast(L.id?"Changes dropped":"Session discarded");render();};
     $("#lgNote").oninput=e=>{L.note=e.target.value;keep();};
-    document.querySelectorAll("#sheetRoot [data-in]").forEach(inp=>inp.onchange=()=>{snap();const [i,j,k]=inp.dataset.in.split(",");L.ex[+i].sets[+j][k]=+inp.value||0;keep();draw();});
-    document.querySelectorAll("#sheetRoot [data-st]").forEach(b=>b.onclick=()=>{snap();const [i,j,k,d]=b.dataset.st.split(",");const st=L.ex[+i].sets[+j];st[k]=Math.max(0,Math.round(((+st[k]||0)+(+d))*10)/10);keep();draw();});
+    document.querySelectorAll("#sheetRoot [data-in]").forEach(inp=>inp.onchange=()=>{snap();const [i,j,k]=inp.dataset.in.split(",");L.ex[+i].sets[+j][k]=+inp.value||0;carry(+i,+j,k);keep();draw();});
+    document.querySelectorAll("#sheetRoot [data-st]").forEach(b=>b.onclick=()=>{snap();const [i,j,k,d]=b.dataset.st.split(",");const st=L.ex[+i].sets[+j];st[k]=Math.max(0,Math.round(((+st[k]||0)+(+d))*10)/10);carry(+i,+j,k);keep();draw();});
     document.querySelectorAll("#sheetRoot [data-tick]").forEach(b=>b.onclick=()=>{snap();const [i,j]=b.dataset.tick.split(",").map(Number);const st=L.ex[i].sets[j];st.done=!st.done;
       if(st.done){const nx=L.ex[i].sets[j+1];if(nx&&!nx.done&&!(+nx.w)&&+st.w)nx.w=st.w; const e=EXI[L.ex[i].id]; keep();draw();rest(e&&(e.t==="p"||e.t==="t")?45:(e&&LOWER.some(m=>e.p.includes(m))&&e.t==="w"&&(+st.w>=60)?150:90));}else{keep();draw();}});
     document.querySelectorAll("#sheetRoot [data-addset]").forEach(b=>b.onclick=()=>{snap();const xx=L.ex[+b.dataset.addset];const ls=xx.sets[xx.sets.length-1]||{w:0,r:8};xx.sets.push({w:ls.w,r:ls.r,done:false});keep();draw();});
@@ -2513,6 +2537,7 @@ function bind(r){
   r.querySelectorAll("[data-liftstart]").forEach(b=>b.onclick=()=>{const d=gymDraft();openLogger(d||newSession(b.dataset.liftstart));});
   r.querySelectorAll("[data-gymresume]").forEach(b=>b.onclick=()=>openLogger());
   r.querySelectorAll("[data-gymp]").forEach(b=>b.onclick=()=>{UI.gymP=b.dataset.gymp;render();});
+  r.querySelectorAll("[data-gymtab]").forEach(b=>b.onclick=()=>{UI.gymTab=b.dataset.gymtab;render();});
   r.querySelectorAll("[data-liftopen]").forEach(b=>b.onclick=()=>openLift(b.dataset.liftopen));
   r.querySelectorAll("[data-loadwin]").forEach(b=>b.onclick=()=>{UI.loadWin=+b.dataset.loadwin;render();});
   r.querySelectorAll("[data-loadmode]").forEach(b=>b.onclick=()=>{UI.loadMode=b.dataset.loadmode;render();});
