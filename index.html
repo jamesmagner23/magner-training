@@ -540,6 +540,26 @@ section.card.hastog>.ch,section.card.hastog>.eb:first-of-type,section.card.hasto
 section.card.mini .ctog::before{transform:translateY(-2px) rotate(45deg)}
 section.card.mini>*:not(.ctog):not(.ch):not(.eb):not(h2){display:none!important}
 section.card.mini{padding-bottom:16px}
+.eng .lede{margin-top:6px}
+.eng-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.eng-box{background:var(--sunken);border-radius:12px;padding:14px}
+.eng-k{font-size:13px;font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.eng-k .chip{text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:11px;padding:2px 8px;border-radius:999px}
+.chip.good{background:rgba(42,157,111,.12);color:var(--good)}.chip.warn{background:rgba(217,138,28,.14);color:var(--warn)}.chip.bad{background:rgba(229,72,77,.12);color:var(--bad)}
+.eng-v{font-size:30px;font-weight:500;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}.eng-v small{font-size:14px;color:var(--ink3);font-weight:450}
+.eng-bar{height:10px;border-radius:999px;background:rgba(0,0,0,.07);margin-top:8px;overflow:hidden}.eng-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3FB39C,#2A9D6F)}
+.eng-bar.t i{background:linear-gradient(90deg,#F4B24A,#E5484D)}
+.eng-s{font-size:12px;color:var(--ink3);margin-top:8px;line-height:1.4}
+.eng-meter{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:3px;height:14px;margin-top:10px}
+.eng-meter span{border-radius:4px}.eng-meter span:nth-child(1){background:#E5484D}.eng-meter span:nth-child(2){background:#F4B24A}.eng-meter span:nth-child(3){background:#3FB39C}.eng-meter span:nth-child(4){background:#0588F0}.eng-meter span:nth-child(5){background:#C6C6C6}
+.eng-meter b{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px #fff}
+.eng-scale{display:grid;grid-template-columns:repeat(5,1fr);font-size:10.5px;color:var(--ink3);margin-top:6px;text-align:center}
+.eng-now{font-size:14px;margin-top:10px;color:var(--ink2)}.eng-now b{color:var(--ink)}
+.eng-svg{width:100%;height:auto;margin-top:6px;overflow:visible}
+.eng-line{fill:none;stroke:#2A9D6F;stroke-width:2.5;stroke-linejoin:round}.eng-area{fill:rgba(63,179,156,.14)}
+.eng-path{fill:none;stroke:#2A9D6F;stroke-width:2;stroke-dasharray:3 5;stroke-linecap:round;opacity:.7}
+.eng-goal{stroke:var(--ink3);stroke-width:1;stroke-dasharray:2 4}.eng-dot{fill:#fff;stroke:#2A9D6F;stroke-width:3}
+.eng-t{font-size:10.5px;fill:var(--ink3);font-family:var(--sans)}.eng-t.b{fill:var(--ink);font-weight:600;font-size:12px}
 </style>
 
 </head>
@@ -855,7 +875,8 @@ function vPlan(){
 function vFitness(){
   const v=+S.settings.vdot||52, Z=ZONES(), gv=goalVdot();
   let h=head("Understand your fitness","Where your running is","Zones are set from your training VDOT and your threshold heart rate. They move as your races and runs come in.");
-  h+=loadCard();
+  h+=engineCard();
+  h+='<details class="card pad older span2" id="loadDet" style="margin-bottom:14px"'+(UI.loadOpen?' open':'')+'><summary><span class="eb">The detailed numbers</span><div class="sub" style="margin-top:4px">Fitness, fatigue and form chart, the way coaches see it</div></summary>'+(UI.loadOpen?loadCard():'')+'</details>';
   h+=paceCard(false);
   h+='<div class="cols two"><div class="stack">';
   h+='<section class="card pad"><div class="ch"><div><div class="eb">01 · What you are doing</div><h2>Current recipe</h2><div class="sub">Minutes per week in each zone, by average pace</div></div><div class="seg" role="group" aria-label="Range">'+[1,4,8].map(n=>'<button data-recipe="'+n+'" aria-pressed="'+(UI.recipe===n)+'">'+n+'W</button>').join("")+'</div></div>'+recipe(UI.recipe)+'</section>';
@@ -1586,6 +1607,49 @@ function loadWeekSvg(all,win){
     '<svg class="bars" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Weekly training load by sport, with fitness line. Tap a week for detail.">'+g+'</svg>'+
     '<div class="sub" style="margin-top:4px;color:var(--on3);font-size:12px">Bars are weekly load (left axis). The line is fitness (right axis): hold a week at 7 times your fitness and fitness stays level.</div>';
 }
+/* Fitness made simple: engine, tiredness, readiness */
+const ENGINE_GOAL=70;
+function engineCard(){
+  const all=pmc(400); if(!all.length)return "";
+  const now=all[all.length-1], wk=all[Math.max(0,all.length-8)], ctl=now.ctl, atl=now.atl, tsb=now.tsb, rate=(now.ctl-wk.ctl);
+  const daysLeft=Math.max(1,dBetween(TODAY,RACE_DATE)), wksLeft=daysLeft/7;
+  const need=Math.max(0,(ENGINE_GOAL-ctl)/wksLeft);
+  const eta=rate>0.2&&ctl<ENGINE_GOAL?addD(TODAY,Math.round((ENGINE_GOAL-ctl)/rate*7)):null;
+  const track=ctl>=ENGINE_GOAL?"Already at the goal":rate>=need?"On track":rate>0?"A bit behind":"Not growing";
+  const trackC=ctl>=ENGINE_GOAL||rate>=need?"good":rate>0?"warn":"bad";
+  // readiness scale
+  const R=[[-99,-30,"Overdoing it","Too much, too soon. Time for an easy few days.","bad"],[-30,-10,"Working hard","Tired legs from training. That's how the engine grows.","warn"],[-10,5,"Balanced","Training and recovery are even.",""],[5,25,"Fresh","Rested and ready to go hard or race.","good"],[25,999,"Losing fitness","Too much rest. The engine starts shrinking.",""]];
+  const r=R.find(x=>tsb>=x[0]&&tsb<x[1])||R[2];
+  const pos=Math.max(2,Math.min(98,(tsb+45)/80*100));
+  const tired=Math.max(0,Math.min(100,atl/Math.max(ctl,1)*50));
+  // simple chart: fitness line, last 16 weeks plus path to race
+  const ser=all.slice(-112), W=340,H=150,padL=8,padR=8,padT=14,padB=22;
+  const x0=ser[0].d, span=dBetween(x0,RACE_DATE), X=d=>padL+(dBetween(x0,d)/span)*(W-padL-padR);
+  const ymax=Math.max(ENGINE_GOAL+10,...ser.map(p=>p.ctl)), Y=v=>padT+(1-v/ymax)*(H-padT-padB);
+  const line=ser.map((p,i)=>(i?"L":"M")+X(p.d).toFixed(1)+","+Y(p.ctl).toFixed(1)).join("");
+  const area=line+"L"+X(now.d).toFixed(1)+","+Y(0)+"L"+X(x0).toFixed(1)+","+Y(0)+"Z";
+  const svg='<svg viewBox="0 0 '+W+' '+H+'" class="eng-svg" role="img" aria-label="Fitness over time with the goal for Ballarat">'+
+    '<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+Y(ENGINE_GOAL)+'" y2="'+Y(ENGINE_GOAL)+'" class="eng-goal"/>'+
+    '<text x="'+(W-padR)+'" y="'+(Y(ENGINE_GOAL)-5)+'" text-anchor="end" class="eng-t">Goal '+ENGINE_GOAL+'</text>'+
+    '<path d="'+area+'" class="eng-area"/><path d="'+line+'" class="eng-line"/>'+
+    '<path d="M'+X(now.d).toFixed(1)+','+Y(ctl).toFixed(1)+'L'+X(RACE_DATE).toFixed(1)+','+Y(ENGINE_GOAL).toFixed(1)+'" class="eng-path"/>'+
+    '<circle cx="'+X(now.d).toFixed(1)+'" cy="'+Y(ctl).toFixed(1)+'" r="5" class="eng-dot"/>'+
+    '<text x="'+X(now.d).toFixed(1)+'" y="'+(Y(ctl)-10)+'" text-anchor="middle" class="eng-t b">You '+Math.round(ctl)+'</text>'+
+    '<text x="'+padL+'" y="'+(H-6)+'" class="eng-t">'+fD(x0)+'</text><text x="'+X(now.d).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="eng-t">Today</text><text x="'+(W-padR)+'" y="'+(H-6)+'" text-anchor="end" class="eng-t">Ballarat</text></svg>';
+  const say="Your engine is "+Math.round(ctl)+" and "+(rate>0.2?"growing about "+rate.toFixed(1)+" a week":rate<-0.2?"shrinking a little this week":"holding steady")+". "+
+    (ctl>=ENGINE_GOAL?"You're already at the "+ENGINE_GOAL+" goal, so now it's about keeping it there.":eta&&eta<=RACE_DATE?"At this rate you reach "+ENGINE_GOAL+" around "+fD(eta)+", before Ballarat.":"To reach "+ENGINE_GOAL+" by Ballarat it needs about "+need.toFixed(1)+" a week.")+" Right now you're "+r[2].toLowerCase()+".";
+  return '<section class="card pad span2 eng" style="margin-bottom:14px"><div class="eb acc">Fitness, simply</div><h2>How big is your engine?</h2><div class="lede">'+esc(say)+'</div>'+
+   '<div class="eng-grid">'+
+    '<div class="eng-box"><div class="eng-k">Engine <span class="chip '+trackC+'">'+track+'</span></div><div class="eng-v">'+Math.round(ctl)+'<small> / '+ENGINE_GOAL+'</small></div><div class="eng-bar"><i style="width:'+Math.min(100,ctl/ENGINE_GOAL*100).toFixed(0)+'%"></i></div><div class="eng-s">How fit you are. It grows slowly from weeks of steady training.</div></div>'+
+    '<div class="eng-box"><div class="eng-k">Tiredness</div><div class="eng-v">'+(tired>66?"High":tired>40?"Medium":"Low")+'</div><div class="eng-bar t"><i style="width:'+tired.toFixed(0)+'%"></i></div><div class="eng-s">How much the last week took out of you. It drops fast with rest.</div></div>'+
+   '</div>'+
+   '<div class="eng-k" style="margin-top:16px">Ready meter</div><div class="eng-meter"><span></span><span></span><span></span><span></span><span></span><b style="left:'+pos.toFixed(1)+'%"></b></div>'+
+   '<div class="eng-scale"><span>Overdoing</span><span>Working hard</span><span>Balanced</span><span>Fresh</span><span>Losing it</span></div>'+
+   '<div class="eng-now"><b>'+esc(r[2])+'.</b> '+esc(r[3])+'</div>'+
+   '<div class="eng-k" style="margin-top:18px">Engine over time</div>'+svg+
+   '<div class="eng-s" style="margin-top:6px">Solid line is your engine so far. Dotted line is the path to '+ENGINE_GOAL+' on race day.</div></section>';
+}
+
 function loadCard(){
   const all=pmc(400); if(!all.length)return "";
   const win=UI.loadWin||112, ser=all.slice(-win), now=all[all.length-1], wk=all[Math.max(0,all.length-8)];
@@ -2425,6 +2489,7 @@ function render(){
   bind($("#app")); scrollTo(0,y);
 }
 function setTab(t){UI.tab=t;UI.sel=null;try{localStorage.setItem("mt-tab",t);}catch(e){}closeSheet();render();scrollTo(0,0);}
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="loadDet"&&UI.loadOpen!==e.target.open){UI.loadOpen=e.target.open;render();}},true);
 document.addEventListener("click",e=>{const mb=e.target.closest("#moreBtn"),mm=document.getElementById("moreMenu");if(mb){mm.hidden=!mm.hidden;mb.setAttribute("aria-expanded",String(!mm.hidden));return;}if(mm&&!mm.hidden&&!e.target.closest("#moreMenu")){mm.hidden=true;document.getElementById("moreBtn").setAttribute("aria-expanded","false");}const b=e.target.closest("[data-tab]");if(b&&b.tagName==="BUTTON"){if(mm)mm.hidden=true;setTab(b.dataset.tab);}});
 function bind(r){
   r.querySelectorAll("[data-musp]").forEach(b=>b.onclick=()=>{UI.musP=b.dataset.musp;render();});
