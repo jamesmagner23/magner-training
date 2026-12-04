@@ -564,9 +564,13 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .stp input,.sheet.lg input,.sheet.lg textarea{font-size:16px!important}
 .gtabs{margin-top:14px}
 .gtr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}.gtr:first-child{border-top:0}
-.gtr b{font-weight:500}.gtr .sub{font-size:12px}.gtr .up{color:var(--good)}.gtr .dn{color:var(--bad)}.gtr .fl{color:var(--ink3)}
+.gtr b{font-weight:500}.gtr{grid-template-columns:minmax(0,1fr) auto}.gtr-v{white-space:nowrap}.gtr .sub{font-size:12px}.gtr .up{color:var(--good)}.gtr .dn{color:var(--bad)}.gtr .fl{color:var(--ink3)}
 .gtr-v{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
 .gfb .ch{display:none}
+.gfx-q{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--sunken)}.gfx-q p{margin:4px 0 0;font-size:14px;line-height:1.5}
+.gfx-h{font-size:13px;font-weight:600;margin:18px 0 2px}
+.gfx-w{margin:6px 0 0 18px;padding:0;font-size:14px;line-height:1.5;color:var(--ink2)}.gfx-w li{margin-bottom:6px}
+.gtr b{font-weight:500}
 </style>
 
 </head>
@@ -1343,6 +1347,53 @@ function bindMeals(r){
   const wf=$("#mwF",r);if(wf)wf.onsubmit=async e=>{e.preventDefault();const v=+$("#mwIn",r).value;if(!(v>40&&v<200)){toast("Enter your weight in kg");return;}
     const doc={...(S.log[TODAY]||{}),date:TODAY,weight:Math.round(v*10)/10};S.log[TODAY]=doc;render();
     try{await S.db.doc("log/"+TODAY).set(doc);toast("Logged "+doc.weight+" kg");}catch(err){toast("Couldn't save");}};
+}
+
+/* Gym feedback tab: written like a coach, not a list */
+function gymFeedback(){
+  const L=lifts(); const last=L[L.length-1]; if(!last)return '<div class="empty">Log a session and the feedback lands here.</div>';
+  const st=sessStats(last), mins=+last.min||0, sum=k=>k.reduce((a,m)=>a+(st.mus[m]||0),0);
+  const up=sum(UPPER), lo=sum(LOWER), core=st.mus.core||0, tot=up+lo+core||1;
+  const kind=lo/tot>.5?"lower":up/tot>.6&&lo===0?"upper":lo>0&&up>0?"full":"other";
+  // compare each exercise with last time
+  const rows=(last.ex||[]).map(x=>{const e=EXI[x.id];const ds=doneSets(x);if(!e||!ds.length)return null;const prev=lastFor(x.id,last.id);
+    const top=ds.slice().sort((p,q)=>((+q.w||0)-(+p.w||0))||((+q.r||0)-(+p.r||0)))[0];
+    const vol=z=>z.reduce((a,q)=>a+((+q.w||0)||1)*(+q.r||0),0);
+    let d=0,was="";if(prev){const pd=doneSets(prev.x);const ptop=pd.slice().sort((p,q)=>((+q.w||0)-(+p.w||0))||((+q.r||0)-(+p.r||0)))[0];was=fSet(e,ptop);d=((+top.w||0)-(+ptop.w||0))||((+top.r||0)-(+ptop.r||0))||Math.sign(vol(ds)-vol(pd));}
+    const r0=+ds[0].r||0,w0=+ds[0].w||0;
+    let next;if(e.t==="w"){const wt=Math.max(...ds.map(z=>+z.w||0)),at=ds.filter(z=>(+z.w||0)===wt),rr=Math.min(...at.map(z=>+z.r||0)),clean=at.every(z=>(+z.r||0)>=(+at[0].r||0));const inc=LOWER.some(m=>e.p.includes(m))&&wt>=40?5:2.5;
+      next=!wt?ds.length+" × "+(r0+1):clean?Math.max(at.length,2)+" × "+rr+" at "+(wt+inc)+" kg":"repeat "+wt+" kg, all sets to "+(+at[0].r||rr);}
+    else if(e.t==="t")next=ds.length+" × "+(r0+5)+"s";else next=ds.length+" × "+(r0+1)+(e.t==="b"&&w0?" at +"+w0+" kg":"");
+    return {e,top,was,d,next,first:!prev};}).filter(Boolean);
+  const wins=rows.filter(r=>r.d>0), drops=rows.filter(r=>r.d<0);
+  // headline
+  const what=kind==="lower"?"Legs":kind==="upper"?"Upper body":kind==="full"?"Full body":"Accessory work";
+  const size=st.t>=9000||mins>=40?"a proper session":st.t>=4000||mins>=25?"a solid session":"a short top-up";
+  let head=what+", "+size+(mins?" ("+mins+" min)":"")+".";
+  let line=wins.length?wins.length+" of "+rows.length+" lifts went up on last time"+(drops.length?", "+drops.length+" went backwards":"")+".":drops.length?drops.length+" lift"+(drops.length>1?"s":"")+" went backwards on last time.":"Same numbers as last time across the board.";
+  // watch-outs
+  const m4=liftAgg(addD(TODAY,-27),TODAY), m4lo=LOWER.reduce((a,m)=>a+(m4.mus[m]||0),0), m4up=UPPER.reduce((a,m)=>a+(m4.mus[m]||0),0);
+  const lastLow=L.slice().reverse().find(l=>(l.ex||[]).some(x=>{const e=EXI[x.id];return e&&LOWER.some(m=>e.p.includes(m));}));
+  const daysLow=lastLow?dBetween(lastLow.date,TODAY):99;
+  const watch=[];
+  if(m4lo<m4up*.8)watch.push("Legs are behind: "+Math.round(m4lo)+" lower body sets vs "+Math.round(m4up)+" upper in 4 weeks. For a marathoner it should be the other way round.");
+  if((m4.mus.calves||0)<12)watch.push("Calves and soleus: only "+Math.round(m4.mus.calves||0)+" sets in 4 weeks. Aim for 3 sets twice a week, they carry you through the last 10 km.");
+  if((m4.mus.hamstrings||0)<10)watch.push("Hamstrings: "+Math.round(m4.mus.hamstrings||0)+" sets in 4 weeks. Nordics or RDLs (once the back allows) twice a week.");
+  if(daysLow>=8)watch.push(daysLow+" days since your last lower body session.");
+  const back=Object.values(S.log||{}).filter(x=>x.date>=addD(TODAY,-6)).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>(x.niggles||[]).find(n=>/back/i.test(n.area||""))).find(Boolean);
+  if(back&&+back.score>=3)watch.push("Lower back last scored "+back.score+"/10: no trap bar, deadlifts, RDLs or loaded carries until it's 2 or less three days running.");
+  const it=dayIndex()[addD(TODAY,1)];if(it&&["threshold","quality","long","race"].includes(it.d.kind))watch.push("Tomorrow is "+it.d.title.toLowerCase()+": keep any lifting today light and away from the legs.");
+  // coach's note from the sync, if it covers this session
+  const note=(S.notes||[]).filter(n=>/-daily$/.test(n.id)&&String(n.date)>=last.date).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  let said="";if(note){const ln=(note.body||"").split("\n").find(t=>/^Last session/i.test(t)&&/kg|gym|lift|curl|bench|trap|squat|session/i.test(t));if(ln){said=ln.replace(/^Last session[^:]*:\s*/,"").split(/(?<=\.)\s+/).filter(t=>/\bkg\b|gym|lift|curl|bench|trap|squat|press|arms|abs|sets|pull|row|lunge|calf|soleus|nordic/i.test(t)&&!/\/km/.test(t)).join(" ");}}
+  let h='<div class="gfx"><div class="eb">'+esc(last.name||"Gym session")+' · '+fD(last.date,true)+'</div><h2 style="margin-top:4px">'+esc(head)+'</h2><div class="lede" style="margin-top:4px">'+esc(line)+' '+fT(st.t)+' lifted over '+st.sets+' sets.</div>';
+  if(said)h+='<div class="gfx-q"><span class="eb">From your coach</span><p>'+esc(said)+'</p></div>';
+  if(wins.length)h+='<div class="gfx-h">What went up</div>'+wins.map(r=>'<div class="gtr"><b>'+esc(r.e.name)+'</b><div class="gtr-v"><span class="sub">'+esc(r.was)+'</span> → <b class="up">'+esc(fSet(r.e,r.top))+'</b></div></div>').join("");
+  if(drops.length)h+='<div class="gfx-h">What dropped</div>'+drops.map(r=>'<div class="gtr"><b>'+esc(r.e.name)+'</b><div class="gtr-v"><span class="sub">'+esc(r.was)+'</span> → <b class="dn">'+esc(fSet(r.e,r.top))+'</b></div></div>').join("");
+  h+='<div class="gfx-h">Next time</div>'+rows.map(r=>'<div class="gtr"><b>'+esc(r.e.name)+'</b><div class="gtr-v">'+esc(r.next)+'</div></div>').join("");
+  if(watch.length)h+='<div class="gfx-h">Watch</div><ul class="gfx-w">'+watch.slice(0,4).map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul>';
+  h+='<button class="linkrow" type="button" data-liftopen="'+last.id+'" style="margin-top:8px"><span>Open the session</span><span aria-hidden="true">›</span></button></div>';
+  return h;
 }
 
 function gymCoachCard(){
@@ -2331,9 +2382,9 @@ function vGym(){
       '<div class="eb" style="margin-top:18px">Upper vs lower, last 4 weeks</div>'+(m4.sets?splitBar(m4.mus):'<div class="sub">No sets in the last 4 weeks.</div>')+
       '<div class="metrics" style="margin-top:12px"><div class="m"><div class="k">Last lower body</div><div class="v" style="font-size:18px">'+(lastLow?dBetween(lastLow.date,TODAY)+'<small> days ago</small>':'None')+'</div></div><div class="m"><div class="k">Sessions a week</div><div class="v" style="font-size:18px">'+(wks.reduce((a,b2)=>a+b2,0)/8).toFixed(1)+'<small> avg, 8 wks</small></div></div></div>'+
       '<div class="sub" style="margin-top:6px">Sessions per week: '+wks.join(" · ")+' (oldest to this week)</div>';}
-  const fbH=gymCoachCard().replace('<section class="card pad">','<div class="gfb" style="margin-top:14px">').replace(/<\/section>$/,'</div>');
+  const fbH=gymFeedback();
   h+='<section class="card pad gstats"><div class="seg gtabs-top" role="group" aria-label="View" style="margin-bottom:14px">'+[["totals","Totals"],["trends","Trends"],["feedback","Feedback"]].map(o=>'<button data-gymtab="'+o[0]+'" aria-pressed="'+(UI.gymTab===o[0])+'">'+o[1]+'</button>').join("")+'</div>'+
-    (UI.gymTab==="totals"?totH:UI.gymTab==="trends"?'<h2>Trends</h2>'+trH:'<h2>Coach feedback</h2>'+fbH)+'</section>';
+    (UI.gymTab==="totals"?totH:UI.gymTab==="trends"?'<h2>Trends</h2>'+trH:fbH)+'</section>';
   h+='<div style="margin-top:14px">'+startH+'</div>';
   h+='<div class="cols two" style="margin-top:14px"><div class="stack">';
   h+='<section class="card pad"><div class="eb">Sessions</div><h2>Recent</h2><div class="glist">'+ls.slice().reverse().slice(0,8).map(l=>{const s=sessStats(l);const top=Object.keys(s.mus).sort((x,y)=>s.mus[y]-s.mus[x]).slice(0,3).map(k=>MUSC[k]).join(", ");
