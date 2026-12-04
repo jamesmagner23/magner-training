@@ -525,12 +525,20 @@ header,.top{background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(12px);
 .bl-r{text-align:right}.bl-v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.bl-v.f{color:var(--warn)}.bl-v small{font-size:10px;font-weight:600;margin-left:6px;padding:2px 6px;border-radius:99px;background:rgba(217,138,28,.12);vertical-align:2px}.bl-u{font-size:11px;color:var(--ink3);margin-top:1px}
 .bl-bar{position:relative;height:6px;border-radius:3px;background:var(--line);margin-top:8px}.bl-ok{position:absolute;top:0;bottom:0;border-radius:3px;background:rgba(42,157,111,.25)}.bl-bar b{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--ink3);opacity:.45}.bl-bar b.now{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink);opacity:1;box-shadow:0 0 0 2px var(--card)}
 @media (max-width:480px){.nav{display:flex;width:100%}.nav button{flex:1 1 auto;padding:6px 4px;font-size:12px;text-align:center}}
+.morew{position:relative;flex:none}
+.morebtn{width:32px;height:28px;border-radius:999px;background:var(--sunken);display:inline-flex;align-items:center;justify-content:center;gap:3px}
+.morebtn i{width:4px;height:4px;border-radius:50%;background:var(--ink2)}
+.morebtn[aria-expanded="true"],.morebtn.on{background:var(--ink)}.morebtn[aria-expanded="true"] i,.morebtn.on i{background:#fff}
+.moremenu{position:absolute;right:0;top:36px;z-index:40;min-width:170px;background:#fff;border-radius:12px;padding:6px;box-shadow:var(--stage);display:flex;flex-direction:column}
+.moremenu[hidden]{display:none}
+.moremenu button{text-align:left;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:500}
+.moremenu button:hover,.moremenu button[aria-current="page"]{background:var(--sunken)}
 </style>
 
 </head>
 <body>
 <header class="top" id="topbar">
-  <div class="top-in"><span class="mark" aria-hidden="true"></span><span class="brand">Magner Training</span><span class="sp"></span><span class="race" id="raceChip">Ballarat</span></div>
+  <div class="top-in"><span class="mark" aria-hidden="true"></span><span class="brand">Magner Training</span><span class="sp"></span><span class="race" id="raceChip">Ballarat</span><span class="morew"><button type="button" class="morebtn" id="moreBtn" aria-label="More" aria-haspopup="true" aria-expanded="false"><i></i><i></i><i></i></button><div class="moremenu" id="moreMenu" hidden><button type="button" data-tab="meals">Meals</button><button type="button" data-tab="coach">Coach notes</button></div></span></div>
   <div class="navw"><nav class="nav" id="nav" aria-label="Sections"></nav></div>
 </header>
 <section class="signin" id="signin" hidden><div class="card pad"><span class="mark" aria-hidden="true" style="display:block;margin-bottom:14px"></span><div class="eb acc">Magner Training</div><h1 style="margin-top:6px">Sign in</h1>
@@ -2388,18 +2396,19 @@ function gymCtx(){const a=liftAgg(addD(TODAY,-27),TODAY);if(!a.n)return "GYM: no
   return "GYM last 4 weeks: "+a.n+" sessions, "+fT(a.t)+" lifted, "+a.sets+" sets. Top muscles by sets: "+top+". Last session "+lifts().slice(-1)[0].date+" "+(lifts().slice(-1)[0].name||"");}
 
 /* Shell */
-const TABS=[["today","Today"],["plan","Plan"],["fitness","Fitness"],["gym","Gym"],["meals","Meals"],["coach","Coach"],["bloods","Health"]];
+const TABS=[["today","Today"],["plan","Plan"],["fitness","Fitness"],["gym","Gym"],["bloods","Health"]];
 function render(){
   const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vMeals,runs:vRuns,coach:vCoach,bloods:vBloods}[UI.tab]||vToday;
   $("#app").innerHTML=v();
   if(S.db)passwordPrompt();
+  {const mb=document.getElementById("moreBtn");if(mb)mb.classList.toggle("on",UI.tab==="meals"||UI.tab==="coach");document.querySelectorAll("#moreMenu [data-tab]").forEach(b=>b.setAttribute("aria-current",UI.tab===b.dataset.tab?"page":"false"));}
   $("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'">'+t[1]+'</button>').join("");
   $("#raceChip").innerHTML='Ballarat <b>'+Math.max(0,dBetween(TODAY,RACE_DATE))+'d</b>';
   $("#fab").style.display=S.db?"":"none";
   bind($("#app")); scrollTo(0,y);
 }
 function setTab(t){UI.tab=t;UI.sel=null;try{localStorage.setItem("mt-tab",t);}catch(e){}closeSheet();render();scrollTo(0,0);}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b&&b.tagName==="BUTTON"){setTab(b.dataset.tab);}});
+document.addEventListener("click",e=>{const mb=e.target.closest("#moreBtn"),mm=document.getElementById("moreMenu");if(mb){mm.hidden=!mm.hidden;mb.setAttribute("aria-expanded",String(!mm.hidden));return;}if(mm&&!mm.hidden&&!e.target.closest("#moreMenu")){mm.hidden=true;document.getElementById("moreBtn").setAttribute("aria-expanded","false");}const b=e.target.closest("[data-tab]");if(b&&b.tagName==="BUTTON"){if(mm)mm.hidden=true;setTab(b.dataset.tab);}});
 function bind(r){
   r.querySelectorAll("[data-musp]").forEach(b=>b.onclick=()=>{UI.musP=b.dataset.musp;render();});
   r.querySelectorAll("[data-musstep]").forEach(b=>b.onclick=()=>{const L=["week","last","month","ytd"];const i=L.indexOf(UI.musP||"week")+(+b.dataset.musstep);if(i>=0&&i<L.length){UI.musP=L[i];render();}});
