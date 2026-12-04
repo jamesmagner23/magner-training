@@ -524,6 +524,7 @@ header,.top{background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(12px);
 .bl-l b{display:block;font-size:14px;font-weight:550}.bl-l span{display:block;font-size:12px;color:var(--ink3);margin-top:2px;font-variant-numeric:tabular-nums}.bl-l em{display:block;font-style:normal;font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.4}
 .bl-r{text-align:right}.bl-v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.bl-v.f{color:var(--warn)}.bl-v small{font-size:10px;font-weight:600;margin-left:6px;padding:2px 6px;border-radius:99px;background:rgba(217,138,28,.12);vertical-align:2px}.bl-u{font-size:11px;color:var(--ink3);margin-top:1px}
 .bl-bar{position:relative;height:6px;border-radius:3px;background:var(--line);margin-top:8px}.bl-ok{position:absolute;top:0;bottom:0;border-radius:3px;background:rgba(42,157,111,.25)}.bl-bar b{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--ink3);opacity:.45}.bl-bar b.now{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink);opacity:1;box-shadow:0 0 0 2px var(--card)}
+@media (max-width:480px){.nav{display:flex;width:100%}.nav button{flex:1 1 auto;padding:6px 4px;font-size:12px;text-align:center}}
 </style>
 
 </head>
@@ -1324,22 +1325,17 @@ function gymCoachCard(){
   h+='<div class="row" style="margin-top:12px;gap:8px;display:flex"><button class="btn ghost" type="button" data-gymopen="'+esc(last.id)+'">Open session</button><button class="btn ghost" type="button" data-gymtab="1">Gym tab</button></div>';
   return h+'</section>';}
 function vCoach(){
-  let h=head("Coach","Talk to your coach","Ask anything, report how you feel, flag a niggle. Replies here use your plan and logs. Anything that changes the plan gets picked up and built in.");
-  h+='<section class="card pad" style="margin-bottom:14px"><div class="ch"><div class="eb acc">Coach chat</div><span class="sub mono" id="chatState"></span></div>'+
-    '<form class="composer" id="chatF"><textarea id="chatIn" placeholder="Message your coach" aria-label="Message"></textarea><button class="btn" id="chatGo" type="submit">Send</button></form>'+
-    '<div class="chat" id="chat">'+(S.chat.length?S.chat.slice(-60).reverse().map(m=>'<div class="msg '+(m.role==="user"?"me":"bot")+'"><div class="msg-t">'+esc(m.text)+'</div><span class="when">'+esc(m.ts?fD(m.ts.slice(0,10),true)+" "+m.ts.slice(11,16):"")+(m.via?' · '+esc(m.via):'')+'</span></div>').join(""):'<div class="empty">How is the foot today? Start here, the same way you would message a coach.</div>')+'</div></section>';
+  let h=head("Coach","Your coaching notes","Daily breakdowns and flags from each sync, plus how the plan works.");
   h+='<div class="cols two"><div class="stack">';
   const live=S.notes.filter(n=>!n.resolved), daily=live.filter(n=>/-daily$/.test(n.id)), flags=live.filter(n=>!/-daily$/.test(n.id));
   const card=(n,eb)=>'<section class="card pad"><div class="eb acc">'+esc(eb||"")+(n.date?(eb?' · ':'')+fD(n.date,true):"")+'</div><h2>'+esc(n.title||"")+'</h2><div class="prose">'+esc(n.body||"").split("\n").filter(Boolean).map(p=>'<p>'+p+'</p>').join("")+'</div></section>';
   if(daily[0])h+=card(daily[0],"Daily breakdown"); else h+='<section class="card pad"><div class="eb acc">Daily breakdown</div><div class="empty">Each morning after the sync, a breakdown of yesterday and today lands here.</div></section>';
-  h+=foodCoachCard();
   h+=gymCoachCard();
   const recentFlags=flags.filter(n=>!daily[0]||String(n.date||"")>=addD(TODAY,-3));
   recentFlags.slice(0,2).forEach(n=>{h+=card(n,"Flag");});
   const older=daily.slice(1).concat(flags.filter(n=>!recentFlags.slice(0,2).includes(n)));
   if(older.length)h+='<details class="card pad older"><summary><span class="eb">Earlier notes · '+older.length+'</span></summary>'+older.sort((x,y)=>String(y.date).localeCompare(String(x.date))).map(n=>'<div class="old-n"><div class="eb">'+esc(n.date?fD(n.date,true):"")+'</div><b>'+esc(n.title||"")+'</b><div class="sub">'+esc(n.body||"")+'</div></div>').join("")+'</details>';
   h+='</div><div class="stack">';
-  h+=bloodsCard();
   METHOD.forEach((m,i)=>h+='<section class="card pad"><div class="eb">'+p2(i+1)+' · '+esc(m.k)+'</div><h2>'+esc(m.h)+'</h2><div class="prose">'+m.p.map(p=>'<p>'+esc(p)+'</p>').join("")+'</div>'+(m.r?'<div class="ref">'+esc(m.r)+'</div>':'')+'</section>');
   h+='</div></div>'; return h;
 }
@@ -1356,8 +1352,7 @@ function bBar(rows,last){const lo=last.lo,hi=last.hi;if(lo==null&&hi==null)retur
   const span=b-a, mn=Math.min(a-span*.15,...vals), mx=Math.max(b+span*.15,...vals), P=n=>((n-mn)/(mx-mn)*100).toFixed(1);
   return '<div class="bl-bar"><i class="bl-ok" style="left:'+P(a)+'%;width:'+(P(b)-P(a))+'%"></i>'+rows.map((x,i)=>{const n=bNum(x.v);return isNaN(n)?"":'<b class="'+(i===rows.length-1?"now":"")+'" style="left:'+P(n)+'%"></b>';}).join("")+'</div>';}
 function vBloods(){
-  let h='<button class="btn ghost" data-tab="coach" style="margin-bottom:10px">Back to Coach</button>';
-  h+=head("Health","Blood work","Every panel you've had, latest first, with trends across draws.");
+  let h=head("Health","Blood work","Every panel you've had, latest first, with trends across draws.");
   const docs=S.bloods||{}, draws=Object.keys(docs).filter(k=>/^\d{4}-/.test(k)).sort(), sum=docs.summary;
   if(!draws.length)return h+'<section class="card pad"><div class="empty">No results yet. Send the PDF in chat and it gets added here.</div></section>';
   const last=draws[draws.length-1], byK={};
@@ -2393,7 +2388,7 @@ function gymCtx(){const a=liftAgg(addD(TODAY,-27),TODAY);if(!a.n)return "GYM: no
   return "GYM last 4 weeks: "+a.n+" sessions, "+fT(a.t)+" lifted, "+a.sets+" sets. Top muscles by sets: "+top+". Last session "+lifts().slice(-1)[0].date+" "+(lifts().slice(-1)[0].name||"");}
 
 /* Shell */
-const TABS=[["today","Today"],["plan","Plan"],["fitness","Fitness"],["gym","Gym"],["meals","Meals"],["coach","Coach"]];
+const TABS=[["today","Today"],["plan","Plan"],["fitness","Fitness"],["gym","Gym"],["meals","Meals"],["coach","Coach"],["bloods","Health"]];
 function render(){
   const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vMeals,runs:vRuns,coach:vCoach,bloods:vBloods}[UI.tab]||vToday;
   $("#app").innerHTML=v();
