@@ -611,6 +611,9 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .rd-dots{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}.rd-dot{width:12px;height:12px;border-radius:3px;background:rgba(0,0,0,.1)}.rd-dot.on{background:#2A9D6F}
 .rr-sub{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-top:8px}
 @media(max-width:420px){.rr-grid{grid-template-columns:1fr}}
+.syncrow{display:flex;gap:8px;margin:-6px 0 14px;flex-wrap:wrap}
+.syncb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line2);font-size:13px;font-weight:500;color:var(--ink)}
+.syncb span{font-size:14px;color:var(--ink2)}.syncb:disabled{opacity:.6}
 </style>
 
 </head>
@@ -883,6 +886,7 @@ function vToday(){
   const next=w.days.find(x=>x.date>=TODAY&&["threshold","quality","marathon","race","long"].includes(x.kind)&&status(x)!=="done");
   const total=weekList().length-1;
   let h=head("Week "+w.n+" of "+total+" · "+esc(w.phase),date===TODAY?"Today":fD(date,true),w.focus);
+  if(date===TODAY)h+='<div class="syncrow"><button type="button" class="syncb" data-syncnow="run"><span aria-hidden="true">↻</span> Just finished a session</button><button type="button" class="syncb" data-syncnow="sleep"><span aria-hidden="true">☾</span> Morning check</button></div>';
   let hero=sessionCard(d,w,date===TODAY?"Today":"Selected"), heroDate=null;
   if(date===TODAY&&!UI.sel&&(+d.km||d.kind==="cross")&&status(d)==="done"){
     const nx=Object.values(idx).map(x=>x.d).filter(x=>x.date>TODAY&&(+x.km||["cross","strength"].includes(x.kind))).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -2404,6 +2408,19 @@ async function swapDays(src,dst,silent){
 function moveWarn(date){const idx=dayIndex(),d=idx[date];if(!d||!HARD.includes(d.d.kind))return "";
   const nb=[addD(date,-1),addD(date,1)].map(x=>idx[x]).filter(x=>x&&HARD.includes(x.d.kind)&&+x.d.km);
   return nb.length?"Heads up: two hard days back to back ("+d.d.title+" and "+nb[0].d.title+").":"";}
+async function syncNow(kind,btn){
+  let last=0;try{last=+localStorage.getItem("mt-sync-"+kind)||0;}catch(e){}
+  if(Date.now()-last<10*60000){toast("Already on it. Give it a few minutes, then pull down to refresh.");return;}
+  btn.disabled=true;const old=btn.innerHTML;btn.innerHTML="Sending…";
+  try{const {data,error}=await SB.functions.invoke("sync-now",{body:{kind}});
+    let code=data&&data.error;if(error){try{const b=await error.context.json();code=b.error;}catch(_){code="fail";}}
+    if(code==="not_set_up")toast("The sync button isn't switched on yet. It needs the routine token added in Supabase.");
+    else if(code)toast("Couldn't start the sync. Try again in a minute.");
+    else{try{localStorage.setItem("mt-sync-"+kind,String(Date.now()));}catch(e){}toast(kind==="sleep"?"Morning check started. Your note updates in a few minutes.":"Sync started. Your session review lands in a few minutes.");}
+  }catch(e){toast("Couldn't reach the server. Check your connection.");}
+  btn.disabled=false;btn.innerHTML=old;
+}
+
 function toastUndo(m,fn){const r=$("#toastRoot");r.innerHTML='<div class="toast" role="status">'+esc(m)+' <button type="button" id="toastUndo">Undo</button></div>';
   $("#toastUndo").onclick=()=>{r.innerHTML="";fn();};clearTimeout(toast.t);toast.t=setTimeout(()=>r.innerHTML="",6000);}
 function bindDrag(root){
@@ -2785,7 +2802,7 @@ function render(){
 }
 function setTab(t){UI.tab=t;UI.sel=null;try{localStorage.setItem("mt-tab",t);}catch(e){}closeSheet();render();scrollTo(0,0);}
 document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="loadDet"&&UI.loadOpen!==e.target.open){UI.loadOpen=e.target.open;render();}},true);
-document.addEventListener("click",e=>{if(e.target.closest("#raceChip")){openRace();return;}const mb=e.target.closest("#moreBtn"),mm=document.getElementById("moreMenu");if(mb){mm.hidden=!mm.hidden;mb.setAttribute("aria-expanded",String(!mm.hidden));return;}if(mm&&!mm.hidden&&!e.target.closest("#moreMenu")){mm.hidden=true;document.getElementById("moreBtn").setAttribute("aria-expanded","false");}const b=e.target.closest("[data-tab]");if(b&&b.tagName==="BUTTON"){if(mm)mm.hidden=true;setTab(b.dataset.tab);}});
+document.addEventListener("click",e=>{const sn=e.target.closest("[data-syncnow]");if(sn){syncNow(sn.dataset.syncnow,sn);return;}if(e.target.closest("#raceChip")){openRace();return;}const mb=e.target.closest("#moreBtn"),mm=document.getElementById("moreMenu");if(mb){mm.hidden=!mm.hidden;mb.setAttribute("aria-expanded",String(!mm.hidden));return;}if(mm&&!mm.hidden&&!e.target.closest("#moreMenu")){mm.hidden=true;document.getElementById("moreBtn").setAttribute("aria-expanded","false");}const b=e.target.closest("[data-tab]");if(b&&b.tagName==="BUTTON"){if(mm)mm.hidden=true;setTab(b.dataset.tab);}});
 function bind(r){
   r.querySelectorAll("[data-musp]").forEach(b=>b.onclick=()=>{UI.musP=b.dataset.musp;render();});
   r.querySelectorAll("[data-musstep]").forEach(b=>b.onclick=()=>{const L=["week","last","month","ytd"];const i=L.indexOf(UI.musP||"week")+(+b.dataset.musstep);if(i>=0&&i<L.length){UI.musP=L[i];render();}});
