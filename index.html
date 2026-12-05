@@ -605,6 +605,12 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .spk{width:84px;height:26px}.spk polyline{fill:none;stroke:var(--ink2);stroke-width:1.8;stroke-linejoin:round}.spk circle{fill:var(--ink)}
 .kl-r{text-align:right}
 .lg-tip{color:#1E8A5C;font-weight:600}
+.rr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.rr{background:var(--sunken);border-radius:12px;padding:14px}
+.rr .eng-v{font-size:26px}.eng-s b.up{color:#1E8A5C}
+.rd-dots{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}.rd-dot{width:12px;height:12px;border-radius:3px;background:rgba(0,0,0,.1)}.rd-dot.on{background:#2A9D6F}
+.rr-sub{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-top:8px}
+@media(max-width:420px){.rr-grid{grid-template-columns:1fr}}
 </style>
 
 </head>
@@ -921,6 +927,7 @@ function vFitness(){
   const v=+S.settings.vdot||52, Z=ZONES(), gv=goalVdot();
   let h=head("Understand your fitness","Where your running is","Zones are set from your training VDOT and your threshold heart rate. They move as your races and runs come in.");
   h+=engineCard();
+  h+=readyCard();
   h+='<details class="card pad older span2" id="loadDet" style="margin-bottom:14px"'+(UI.loadOpen?' open':'')+'><summary><span class="eb">The detailed numbers</span><div class="sub" style="margin-top:4px">Fitness, fatigue and form chart, the way coaches see it</div></summary>'+(UI.loadOpen?loadCard():'')+'</details>';
   h+=paceCard(false);
   h+='<div class="cols two"><div class="stack">';
@@ -1847,6 +1854,34 @@ function openRace(){
     '</section><section class="card pad" style="margin-top:12px"><div class="eb">Change it</div><h2>New race or no race</h2><div class="lede">Tell Claude in chat and the whole plan gets rebuilt around it. For example:</div><ul class="xi-cues" style="margin-top:8px"><li>"New race: Gold Coast Marathon, Sun 5 Jul, goal 2:52"</li><li>"Add a half in March as a tune-up"</li><li>"No race for now, give me a maintenance block"</li></ul></section>';
   $("#sheetRoot").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Your race">'+x+'</div></div>';
   $("#shX").onclick=()=>closeSheet();$("#scrim").onclick=e=>{if(e.target.id==="scrim")closeSheet();};
+}
+
+/* Race readiness: marathon pace in the block, target-volume streak, predicted finish */
+function readyCard(){
+  const wl=weekList(); if(!wl.length)return "";
+  const blockStart=wl[0].start, goal=pDur(S.settings.goalMarathon)||10620, gmp=goal/42.195, lo=gmp*0.96, hi=gmp*1.04;
+  const runs=Object.values(S.runs).filter(r=>isRun(r)&&r.date>=blockStart&&r.date<=TODAY).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+  let mp=0, mpLong=0, best=0, bestD="";
+  runs.forEach(r=>{let cur=0;(r.laps||[]).forEach(l=>{const m=+l[0],sec=+l[1];if(m<400||!sec){cur=0;return;}const pace=sec/(m/1000);
+    if(pace>=lo&&pace<=hi){mp+=m/1000;if(+r.km>=20)mpLong+=m/1000;cur+=m/1000;if(cur>best){best=cur;bestD=r.date;}}else cur=0;});});
+  const MPT=120, BEST=20;
+  // weeks at target volume
+  const mon=monOf(TODAY), runKm=(a,b)=>Object.values(S.runs).filter(r=>isRun(r)&&r.date>=a&&r.date<=b).reduce((x,r)=>x+(+r.km||0),0);
+  const past=wl.filter(w=>w.start<mon&&w.start>=blockStart).map(w=>{const t=+w.target||(w.days||[]).reduce((a,d)=>a+(+d.km||0),0);const k=runKm(w.start,addD(w.start,6));return {w,t,k,hit:t>0&&k>=t*0.9};});
+  let streak=0;for(let i=past.length-1;i>=0;i--){if(past[i].hit)streak++;else break;}
+  const cw=wl.find(w=>w.start===mon), ct=cw?(+cw.target||(cw.days||[]).reduce((a,d)=>a+(+d.km||0),0)):0, ck=runKm(mon,TODAY);
+  // predicted finish from current training VDOT
+  const v=+S.settings.vdot||52, pred=predict(v,42195), gap=pred-goal;
+  const dots=past.slice(-10).map(x=>'<i class="rd-dot'+(x.hit?' on':'')+'" title="Week '+x.w.n+': '+Math.round(x.k)+' of '+Math.round(x.t)+' km"></i>').join("");
+  return '<section class="card pad span2" style="margin-bottom:14px"><div class="eb acc">Race readiness</div><h2>Are you on track for '+esc(S.settings.goalMarathon||"")+'?</h2>'+
+   '<div class="rr-grid">'+
+    '<div class="rr"><div class="eng-k">Predicted finish</div><div class="eng-v">'+fClock(pred)+'</div><div class="eng-s">'+(gap<=0?'<b class="up">'+fClock(-gap)+' under</b> your goal.':'<b>'+fClock(gap)+'</b> off your '+esc(S.settings.goalMarathon)+' goal.')+' From your current training paces. It moves as your sessions and races improve.</div></div>'+
+    '<div class="rr"><div class="eng-k">Weeks at target volume</div><div class="eng-v">'+streak+'<small> in a row</small></div><div class="rd-dots">'+dots+'</div><div class="eng-s">This week '+Math.round(ck)+' of '+Math.round(ct)+' km. A week counts at 90% of target or more.</div></div>'+
+   '</div>'+
+   '<div class="rr" style="margin-top:10px"><div class="eng-k">Marathon pace this block <span class="sub" style="font-weight:400">('+fP(lo)+' to '+fP(hi)+'/km)</span></div><div class="eng-v">'+mp.toFixed(1)+'<small> / '+MPT+' km</small></div><div class="eng-bar"><i style="width:'+Math.min(100,mp/MPT*100).toFixed(0)+'%"></i></div>'+
+    '<div class="rr-sub"><span><b>'+mpLong.toFixed(1)+' km</b> inside long runs</span><span>Longest stretch <b>'+best.toFixed(1)+' km</b>'+(bestD?' ('+fD(bestD)+')':'')+' of '+BEST+'</span></div>'+
+    '<div class="eng-s">Sub-3 runners bank around '+MPT+' km at goal pace by race day, with a few unbroken stretches of 15 to 20 km late in long runs.</div></div>'+
+  '</section>';
 }
 
 function engineCard(){
