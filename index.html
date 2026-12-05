@@ -603,6 +603,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .kl-l b{display:block;font-weight:550;font-size:15px}.kl-l span{font-size:12px;color:var(--ink3)}
 .spk{width:84px;height:26px}.spk polyline{fill:none;stroke:var(--ink2);stroke-width:1.8;stroke-linejoin:round}.spk circle{fill:var(--ink)}
 .kl-r{text-align:right}
+.lg-tip{color:#1E8A5C;font-weight:600}
 </style>
 
 </head>
@@ -1383,7 +1384,7 @@ function bindMeals(r){
 
 /* Gym feedback tab: written like a coach, not a list */
 /* Gym trends, Strava style */
-const KEYLIFTS=["trapbar","deadlift","squat","fsquat","bench","ohp","row","pullup","chinup","bss","rdl","hipthrust","legpress"];
+const KEYLIFTS=["trapbar","deadlift","squat","bench"];
 function gymAgg(ls,from,to){const o={t:0,n:0,sets:0,up:0,lo:0,core:0,min:0};ls.filter(l=>l.date>=from&&l.date<=to).forEach(l=>{o.n++;o.min+=+l.min||0;const bw=+l.bw||bodyW();
   (l.ex||[]).forEach(x=>{const e=EXI[x.id]||{t:"w",p:[],s:[],bw:0};doneSets(x).forEach(st=>{const v=setLoad(e,st,bw);o.t+=v;o.sets++;const m=e.p[0];if(UPPER.includes(m))o.up+=v;else if(LOWER.includes(m))o.lo+=v;else o.core++;});});});return o;}
 function dChip(cur,prev){if(!prev&&!cur)return '<span class="dch fl">–</span>';if(!prev)return '<span class="dch up">New</span>';const pc=(cur-prev)/prev*100;if(Math.abs(pc)<1)return '<span class="dch fl">0%</span>';
@@ -1412,7 +1413,7 @@ function gymTrends(ls){
   rows.sort((x,y)=>y.last.localeCompare(x.last));
   h+='<div class="tr-h">Key lifts, last 8 weeks</div>'+(rows.length?rows.map(r=>{const w=r.e.t==="w";
       return '<div class="kl"><div class="kl-l"><b>'+esc(r.e.name)+'</b><span>'+(w?'Est. max '+Math.round(r.l.v)+' kg':'Best '+r.l.v+' reps')+' · last '+esc(fSet(r.e,r.l.st))+'</span></div>'+sparkSvg(r.ses.map(z=>z.v))+'<div class="kl-r">'+(r.ses.length>1?dChip(r.l.v,r.f.v):'<span class="dch fl">1 session</span>')+'</div></div>';}).join("")
-    :'<div class="empty">Trap bar, squat, bench, press, rows and pull-ups show here once you log them.</div>');
+    :'<div class="empty">Trap bar, deadlift, squat and bench show here once you log them.</div>');
   return h;
 }
 
@@ -2599,7 +2600,17 @@ function gymDraft(){try{const d=JSON.parse(localStorage.getItem("mt-gymdraft")||
 function saveDraft(L){try{localStorage.setItem("mt-gymdraft",JSON.stringify(L));}catch(e){}}
 function clearDraft(){try{localStorage.removeItem("mt-gymdraft");}catch(e){}}
 function exFromLast(id,sets,reps){const e=EXI[id];const last=lastFor(id);
-  if(last){const ls=doneSets(last.x);return {id,sets:ls.map(s=>({w:+s.w||0,r:+s.r||0,done:false}))};}
+  if(last){const ls=doneSets(last.x);const out={id,sets:ls.map(s=>({w:+s.w||0,r:+s.r||0,done:false}))};
+    // progressive overload: earned it last time, so step it up
+    if(e&&ls.length){const tr=reps||0;
+      if(e.t==="w"){const wt=Math.max(...ls.map(z=>+z.w||0));const at=ls.filter(z=>(+z.w||0)===wt);const need=tr||(+at[0].r||0);
+        if(wt>0&&at.every(z=>(+z.r||0)>=need)){const inc=LOWER.some(m=>e.p.includes(m))&&wt>=40?5:2.5;out.sets.forEach(z=>{if(z.w===wt)z.w=wt+inc;});out.tip="+"+inc+" kg on last time";}
+        else if(wt>0){out.sets.forEach(z=>{if(z.w===wt)z.r=Math.max(z.r,need);});out.tip="same weight, hit "+need+" on every set";}}
+      else if(e.t==="t"){if(ls.every(z=>(+z.r||0)>=(+ls[0].r||0))){out.sets.forEach(z=>z.r=(+z.r||0)+5);out.tip="+5 s on last time";}}
+      else{if(ls.every(z=>(+z.r||0)>=(+ls[0].r||0))){out.sets.forEach(z=>z.r=(+z.r||0)+1);out.tip="+1 rep on last time";}}
+      const back=Object.values(S.log||{}).filter(x=>x.date>=addD(TODAY,-3)).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>(x.niggles||[]).find(n=>/back/i.test(n.area||""))).find(Boolean);
+      if(back&&+back.score>=3&&["trapbar","deadlift","rdl","slrdl","goblet","squat","fsquat","farmer","kbswing","row"].includes(id)){out.sets.forEach(z=>{if(z.w)z.w=Math.max(0,z.w-(out.tip&&out.tip[0]==="+"?(LOWER.some(m=>e.p.includes(m))&&z.w>=45?5:2.5):0));});out.tip="back at "+back.score+"/10: swap to leg press";}}
+    return out;}
   return {id,sets:Array.from({length:sets||3},()=>({w:0,r:reps||(e&&e.t==="t"?30:8),done:false}))};}
 function newSession(kind){const now=new Date();const st=p2(now.getHours())+":"+p2(now.getMinutes());
   let L={date:TODAY,start:st,name:"Gym session",ex:[],t0:Date.now()};
@@ -2622,7 +2633,7 @@ function openLogger(L){
     x+='<div class="lg-strip">'+(hist.length?'<button type="button" class="lg-undo" id="lgUndo">↶ Undo</button>':'')+'<span><b>'+fT(s.t)+'</b> lifted</span><span><b>'+s.sets+'</b> sets</span></div><div class="lg-meta"><label class="lg-f"><span>Minutes</span><input id="lgMin" inputmode="numeric" value="'+(L.minSet?L.min:"")+'" placeholder="'+(L.t0&&!L.id?Math.floor((Date.now()-L.t0)/60000):(L.min||"0"))+'" aria-label="Duration in minutes"></label><label class="lg-f"><span>Date</span><input type="date" id="lgDate" value="'+L.date+'" aria-label="Date"></label><label class="lg-f"><span>Start</span><input type="time" id="lgTime" value="'+esc(L.start||"")+'" aria-label="Start time"></label></div>';
     x+='<form class="lg-quick" id="lgQ"><input id="lgQi" placeholder="Quick add: squat 3x5 100, plank 3x40s" autocomplete="off" aria-label="Quick add"><button class="btn ghost" type="submit">Add</button></form>';
     x+=L.ex.map((xx,i)=>{const e=EXI[xx.id]||{name:xx.name||xx.id,t:"w",p:[],s:[]};const last=lastFor(xx.id,L.id);
-      return '<div class="lg-ex"><div class="lg-exh"><div><b>'+esc(e.name)+'</b><button type="button" class="xi-btn" data-exinfo="'+esc(xx.id)+'" aria-label="What is '+esc(e.name)+'?">i</button><div class="sub">'+e.p.map(m=>MUSC[m]).join(", ")+(last?' · last '+doneSets(last.x).map(st=>fSet(e,st)).slice(0,3).join(", "):'')+'</div></div><span class="lg-acts"><button type="button" class="lg-sw" data-swap="'+i+'" aria-label="Swap exercise">Swap</button><button type="button" class="lg-rm'+(armed===i?' on':'')+'" data-rmex="'+i+'" aria-label="'+(armed===i?'Tap again to remove':'Remove exercise')+'">'+(armed===i?'Remove?':'×')+'</button></span></div>'+(swapI===i?'<div class="lg-swp" id="lgSw"><input id="lgSq" placeholder="Swap to… e.g. seated row" autocomplete="off"><div class="pick" id="lgSl"></div></div>':'')+
+      return '<div class="lg-ex"><div class="lg-exh"><div><b>'+esc(e.name)+'</b><button type="button" class="xi-btn" data-exinfo="'+esc(xx.id)+'" aria-label="What is '+esc(e.name)+'?">i</button><div class="sub">'+e.p.map(m=>MUSC[m]).join(", ")+(last?' · last '+doneSets(last.x).map(st=>fSet(e,st)).slice(0,3).join(", "):'')+(xx.tip&&!xx.sets.some(z=>z.done)?'<span class="lg-tip"> · '+esc(xx.tip)+'</span>':'')+'</div></div><span class="lg-acts"><button type="button" class="lg-sw" data-swap="'+i+'" aria-label="Swap exercise">Swap</button><button type="button" class="lg-rm'+(armed===i?' on':'')+'" data-rmex="'+i+'" aria-label="'+(armed===i?'Tap again to remove':'Remove exercise')+'">'+(armed===i?'Remove?':'×')+'</button></span></div>'+(swapI===i?'<div class="lg-swp" id="lgSw"><input id="lgSq" placeholder="Swap to… e.g. seated row" autocomplete="off"><div class="pick" id="lgSl"></div></div>':'')+
         '<div class="lg-hdr"><span>Set</span><span>'+(e.t==="t"?"":e.t==="b"?"+kg":"kg")+'</span><span>'+(e.t==="t"?"Seconds":"Reps")+'</span><span></span></div>'+
         xx.sets.map((st,j)=>'<div class="lg-set'+(st.done?' done':'')+'"><span class="mono">'+(j+1)+'</span>'+
           (e.t==="t"||e.t==="p"?'<span></span>':'<span class="stp"><button type="button" data-st="'+i+','+j+',w,-2.5" aria-label="Less weight">−</button><input inputmode="decimal" data-in="'+i+','+j+',w" value="'+(st.w||0)+'" aria-label="Weight"><button type="button" data-st="'+i+','+j+',w,2.5" aria-label="More weight">+</button></span>')+
