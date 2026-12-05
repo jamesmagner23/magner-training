@@ -526,6 +526,7 @@ header,.top{background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(12px);
 .bl-bar{position:relative;height:6px;border-radius:3px;background:var(--line);margin-top:8px}.bl-ok{position:absolute;top:0;bottom:0;border-radius:3px;background:rgba(42,157,111,.25)}.bl-bar b{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--ink3);opacity:.45}.bl-bar b.now{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink);opacity:1;box-shadow:0 0 0 2px var(--card)}
 @media (max-width:480px){.nav{display:flex;width:100%}.nav button{flex:1 1 auto;padding:6px 4px;font-size:12px;text-align:center}}
 .morew{position:relative;flex:none}
+button.race{cursor:pointer;border:0}
 .morebtn{width:32px;height:28px;border-radius:999px;background:var(--sunken);display:inline-flex;align-items:center;justify-content:center;gap:3px}
 .morebtn i{width:4px;height:4px;border-radius:50%;background:var(--ink2)}
 .morebtn[aria-expanded="true"],.morebtn.on{background:var(--ink)}.morebtn[aria-expanded="true"] i,.morebtn.on i{background:#fff}
@@ -609,7 +610,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 </head>
 <body>
 <header class="top" id="topbar">
-  <div class="top-in"><span class="mark" aria-hidden="true"></span><span class="brand">Magner Training</span><span class="sp"></span><span class="race" id="raceChip">Ballarat</span><span class="morew"><button type="button" class="morebtn" id="moreBtn" aria-label="More" aria-haspopup="true" aria-expanded="false"><i></i><i></i><i></i></button><div class="moremenu" id="moreMenu" hidden><button type="button" data-tab="meals">Meals</button><button type="button" data-tab="coach">Coach notes</button></div></span></div>
+  <div class="top-in"><span class="mark" aria-hidden="true"></span><span class="brand">Magner Training</span><span class="sp"></span><button type="button" class="race" id="raceChip" aria-label="Your race">Ballarat</button><span class="morew"><button type="button" class="morebtn" id="moreBtn" aria-label="More" aria-haspopup="true" aria-expanded="false"><i></i><i></i><i></i></button><div class="moremenu" id="moreMenu" hidden><button type="button" data-tab="meals">Meals</button><button type="button" data-tab="coach">Coach notes</button></div></span></div>
   <div class="navw"><nav class="nav" id="nav" aria-label="Sections"></nav></div>
 </header>
 <section class="signin" id="signin" hidden><div class="card pad"><span class="mark" aria-hidden="true" style="display:block;margin-bottom:14px"></span><div class="eb acc">Magner Training</div><h1 style="margin-top:6px">Sign in</h1>
@@ -628,7 +629,7 @@ if("serviceWorker" in navigator){let _rl=false;navigator.serviceWorker.addEventL
 <script>
 (function(){
 "use strict";
-const RACE_DATE="2027-04-18";
+let RACE_DATE="2027-04-18", RACE_NAME="Ballarat";
 /* Supabase */
 const SB=window.supabase.createClient("https://fmhewjrhcinxeyixjizj.supabase.co","sb_publishable_kAJ0h0WZ1y2v5MvK4rU0lA_Ug2_ioJk",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"implicit"}});
 function makeDb(sb){
@@ -1687,8 +1688,8 @@ function dailyLoad(){
 }
 function pmc(days){
   const d=dailyLoad(); const keys=Object.keys(d).sort(); if(!keys.length)return [];
-  let day=keys[0], ctl=0, atl=0; const out=[];
-  while(day<=TODAY){const t=d[day]?d[day].t:0; const tsb=ctl-atl; ctl+=(t-ctl)/42; atl+=(t-atl)/7; out.push({d:day,t,ctl,atl,tsb,by:(d[day]||{}).by||{}}); day=addD(day,1);}
+  let day=keys[0], ctl=0, atl=0, rctl=0; const out=[];
+  while(day<=TODAY){const t=d[day]?d[day].t:0, rt=d[day]?(d[day].by.run||0):0; const tsb=ctl-atl; ctl+=(t-ctl)/42; atl+=(t-atl)/7; rctl+=(rt-rctl)/42; out.push({d:day,t,ctl,atl,tsb,rctl,by:(d[day]||{}).by||{}}); day=addD(day,1);}
   return out.slice(-days);
 }
 function formLabel(t){return t<-30?["High risk","bad"]:t<-10?["Building","warn"]:t<5?["Neutral",""]:t<25?["Fresh","good"]:["Detraining",""];}
@@ -1838,9 +1839,19 @@ function loadWeekSvg(all,win){
 }
 /* Fitness made simple: engine, tiredness, readiness */
 const ENGINE_GOAL=70;
+function openRace(){
+  const st=S.settings||{}, none=!!st.noRace, days=Math.max(0,dBetween(TODAY,RACE_DATE)), wks=Math.floor(days/7);
+  let x='<div class="sheet-top"><span class="eb">'+(none?'No race booked':'Your race')+'</span><button class="btn ghost" id="shX" type="button">Close</button></div>';
+  x+='<section class="card pad">'+(none?'<h2>Maintenance block</h2><div class="lede">No target race. Training holds your fitness with steady running, one quality day and two gym sessions a week.</div>'
+    :'<h2>'+esc(RACE_NAME)+'</h2><div class="metrics" style="margin-top:10px"><div class="m"><div class="k">Race day</div><div class="v" style="font-size:18px">'+fD(RACE_DATE,true)+'</div></div><div class="m"><div class="k">To go</div><div class="v">'+days+'<small> days</small></div></div><div class="m"><div class="k">Weeks</div><div class="v">'+wks+'</div></div><div class="m"><div class="k">Goal</div><div class="v" style="font-size:18px">'+esc(st.goalMarathon||"")+'</div></div></div>')+
+    '</section><section class="card pad" style="margin-top:12px"><div class="eb">Change it</div><h2>New race or no race</h2><div class="lede">Tell Claude in chat and the whole plan gets rebuilt around it. For example:</div><ul class="xi-cues" style="margin-top:8px"><li>"New race: Gold Coast Marathon, Sun 5 Jul, goal 2:52"</li><li>"Add a half in March as a tune-up"</li><li>"No race for now, give me a maintenance block"</li></ul></section>';
+  $("#sheetRoot").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Your race">'+x+'</div></div>';
+  $("#shX").onclick=()=>closeSheet();$("#scrim").onclick=e=>{if(e.target.id==="scrim")closeSheet();};
+}
+
 function engineCard(){
   const all=pmc(400); if(!all.length)return "";
-  const now=all[all.length-1], wk=all[Math.max(0,all.length-8)], ctl=now.ctl, atl=now.atl, tsb=now.tsb, rate=(now.ctl-wk.ctl);
+  const now=all[all.length-1], wk=all[Math.max(0,all.length-8)], ctl=now.rctl, atl=now.atl, tsb=now.tsb, rate=(now.rctl-wk.rctl);
   const daysLeft=Math.max(1,dBetween(TODAY,RACE_DATE)), wksLeft=daysLeft/7;
   const need=Math.max(0,(ENGINE_GOAL-ctl)/wksLeft);
   const eta=rate>0.2&&ctl<ENGINE_GOAL?addD(TODAY,Math.round((ENGINE_GOAL-ctl)/rate*7)):null;
@@ -1850,12 +1861,12 @@ function engineCard(){
   const R=[[-99,-30,"Overdoing it","Too much, too soon. Time for an easy few days.","bad"],[-30,-10,"Working hard","Tired legs from training. That's how the engine grows.","warn"],[-10,5,"Balanced","Training and recovery are even.",""],[5,25,"Fresh","Rested and ready to go hard or race.","good"],[25,999,"Losing fitness","Too much rest. The engine starts shrinking.",""]];
   const r=R.find(x=>tsb>=x[0]&&tsb<x[1])||R[2];
   const pos=Math.max(2,Math.min(98,(tsb+45)/80*100));
-  const tired=Math.max(0,Math.min(100,atl/Math.max(ctl,1)*50));
+  const tired=Math.max(0,Math.min(100,atl/Math.max(now.ctl,1)*50));
   // simple chart: fitness line, last 16 weeks plus path to race
   const ser=all.slice(-112), W=340,H=150,padL=8,padR=8,padT=14,padB=22;
   const x0=ser[0].d, span=dBetween(x0,RACE_DATE), X=d=>padL+(dBetween(x0,d)/span)*(W-padL-padR);
-  const ymax=Math.max(ENGINE_GOAL+10,...ser.map(p=>p.ctl)), Y=v=>padT+(1-v/ymax)*(H-padT-padB);
-  const line=ser.map((p,i)=>(i?"L":"M")+X(p.d).toFixed(1)+","+Y(p.ctl).toFixed(1)).join("");
+  const ymax=Math.max(ENGINE_GOAL+10,...ser.map(p=>p.rctl)), Y=v=>padT+(1-v/ymax)*(H-padT-padB);
+  const line=ser.map((p,i)=>(i?"L":"M")+X(p.d).toFixed(1)+","+Y(p.rctl).toFixed(1)).join("");
   const area=line+"L"+X(now.d).toFixed(1)+","+Y(0)+"L"+X(x0).toFixed(1)+","+Y(0)+"Z";
   const svg='<svg viewBox="0 0 '+W+' '+H+'" class="eng-svg" role="img" aria-label="Fitness over time with the goal for Ballarat">'+
     '<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+Y(ENGINE_GOAL)+'" y2="'+Y(ENGINE_GOAL)+'" class="eng-goal"/>'+
@@ -1864,13 +1875,13 @@ function engineCard(){
     '<path d="M'+X(now.d).toFixed(1)+','+Y(ctl).toFixed(1)+'L'+X(RACE_DATE).toFixed(1)+','+Y(ENGINE_GOAL).toFixed(1)+'" class="eng-path"/>'+
     '<circle cx="'+X(now.d).toFixed(1)+'" cy="'+Y(ctl).toFixed(1)+'" r="5" class="eng-dot"/>'+
     '<text x="'+X(now.d).toFixed(1)+'" y="'+(Y(ctl)-10)+'" text-anchor="middle" class="eng-t b">You '+Math.round(ctl)+'</text>'+
-    '<text x="'+padL+'" y="'+(H-6)+'" class="eng-t">'+fD(x0)+'</text><text x="'+X(now.d).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="eng-t">Today</text><text x="'+(W-padR)+'" y="'+(H-6)+'" text-anchor="end" class="eng-t">Ballarat</text></svg>';
+    '<text x="'+padL+'" y="'+(H-6)+'" class="eng-t">'+fD(x0)+'</text><text x="'+X(now.d).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="eng-t">Today</text><text x="'+(W-padR)+'" y="'+(H-6)+'" text-anchor="end" class="eng-t">'+esc(RACE_NAME)+'</text></svg>';
   const say="Your engine is "+Math.round(ctl)+" and "+(rate>0.2?"growing about "+rate.toFixed(1)+" a week":rate<-0.2?"shrinking a little this week":"holding steady")+". "+
-    (ctl>=ENGINE_GOAL?"You're already at the "+ENGINE_GOAL+" goal, so now it's about keeping it there.":eta&&eta<=RACE_DATE?"At this rate you reach "+ENGINE_GOAL+" around "+fD(eta)+", before Ballarat.":"To reach "+ENGINE_GOAL+" by Ballarat it needs about "+need.toFixed(1)+" a week.")+" Right now you're "+r[2].toLowerCase()+".";
+    (ctl>=ENGINE_GOAL?"You're already at the "+ENGINE_GOAL+" goal, so now it's about keeping it there.":eta&&eta<=RACE_DATE?"At this rate you reach "+ENGINE_GOAL+" around "+fD(eta)+", before race day.":"To reach "+ENGINE_GOAL+" by race day it needs about "+need.toFixed(1)+" a week.")+" Right now you're "+r[2].toLowerCase()+".";
   return '<section class="card pad span2 eng" style="margin-bottom:14px"><div class="eb acc">Fitness, simply</div><h2>How big is your engine?</h2><div class="lede">'+esc(say)+'</div>'+
    '<div class="eng-grid">'+
-    '<div class="eng-box"><div class="eng-k">Engine <span class="chip '+trackC+'">'+track+'</span></div><div class="eng-v">'+Math.round(ctl)+'<small> / '+ENGINE_GOAL+'</small></div><div class="eng-bar"><i style="width:'+Math.min(100,ctl/ENGINE_GOAL*100).toFixed(0)+'%"></i></div><div class="eng-s">How fit you are. It grows slowly from weeks of steady training.</div></div>'+
-    '<div class="eng-box"><div class="eng-k">Tiredness</div><div class="eng-v">'+(tired>66?"High":tired>40?"Medium":"Low")+'</div><div class="eng-bar t"><i style="width:'+tired.toFixed(0)+'%"></i></div><div class="eng-s">How much the last week took out of you. It drops fast with rest.</div></div>'+
+    '<div class="eng-box"><div class="eng-k">Engine <span class="chip '+trackC+'">'+track+'</span></div><div class="eng-v">'+Math.round(ctl)+'<small> / '+ENGINE_GOAL+'</small></div><div class="eng-bar"><i style="width:'+Math.min(100,ctl/ENGINE_GOAL*100).toFixed(0)+'%"></i></div><div class="eng-s">Your running fitness. Only runs count here, so it tracks race fitness. It grows slowly from weeks of steady running.</div></div>'+
+    '<div class="eng-box"><div class="eng-k">Tiredness</div><div class="eng-v">'+(tired>66?"High":tired>40?"Medium":"Low")+'</div><div class="eng-bar t"><i style="width:'+tired.toFixed(0)+'%"></i></div><div class="eng-s">How much the last week took out of you. Everything counts: runs, gym, rides and swims. It drops fast with rest.</div></div>'+
    '</div>'+
    '<div class="eng-k" style="margin-top:16px">Ready meter</div><div class="eng-meter"><span></span><span></span><span></span><span></span><span></span><b style="left:'+pos.toFixed(1)+'%"></b></div>'+
    '<div class="eng-scale"><span>Overdoing</span><span>Working hard</span><span>Balanced</span><span>Fresh</span><span>Losing it</span></div>'+
@@ -2731,14 +2742,15 @@ function render(){
   if(S.db)passwordPrompt();
   {const mb=document.getElementById("moreBtn");if(mb)mb.classList.toggle("on",UI.tab==="meals"||UI.tab==="coach");document.querySelectorAll("#moreMenu [data-tab]").forEach(b=>b.setAttribute("aria-current",UI.tab===b.dataset.tab?"page":"false"));}
   $("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'">'+t[1]+'</button>').join("");
-  $("#raceChip").innerHTML='Ballarat <b>'+Math.max(0,dBetween(TODAY,RACE_DATE))+'d</b>';
+  RACE_DATE=(S.settings&&S.settings.raceDate)||"2027-04-18"; RACE_NAME=(S.settings&&S.settings.raceName)||"Ballarat";
+  $("#raceChip").innerHTML=(S.settings&&S.settings.noRace)?'Maintenance':esc(RACE_NAME)+' <b>'+Math.max(0,dBetween(TODAY,RACE_DATE))+'d</b>';
   $("#fab").style.display=S.db?"":"none";
   if(UI.tab==="today")addCollapse($("#app"));
   bind($("#app")); scrollTo(0,y);
 }
 function setTab(t){UI.tab=t;UI.sel=null;try{localStorage.setItem("mt-tab",t);}catch(e){}closeSheet();render();scrollTo(0,0);}
 document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="loadDet"&&UI.loadOpen!==e.target.open){UI.loadOpen=e.target.open;render();}},true);
-document.addEventListener("click",e=>{const mb=e.target.closest("#moreBtn"),mm=document.getElementById("moreMenu");if(mb){mm.hidden=!mm.hidden;mb.setAttribute("aria-expanded",String(!mm.hidden));return;}if(mm&&!mm.hidden&&!e.target.closest("#moreMenu")){mm.hidden=true;document.getElementById("moreBtn").setAttribute("aria-expanded","false");}const b=e.target.closest("[data-tab]");if(b&&b.tagName==="BUTTON"){if(mm)mm.hidden=true;setTab(b.dataset.tab);}});
+document.addEventListener("click",e=>{if(e.target.closest("#raceChip")){openRace();return;}const mb=e.target.closest("#moreBtn"),mm=document.getElementById("moreMenu");if(mb){mm.hidden=!mm.hidden;mb.setAttribute("aria-expanded",String(!mm.hidden));return;}if(mm&&!mm.hidden&&!e.target.closest("#moreMenu")){mm.hidden=true;document.getElementById("moreBtn").setAttribute("aria-expanded","false");}const b=e.target.closest("[data-tab]");if(b&&b.tagName==="BUTTON"){if(mm)mm.hidden=true;setTab(b.dataset.tab);}});
 function bind(r){
   r.querySelectorAll("[data-musp]").forEach(b=>b.onclick=()=>{UI.musP=b.dataset.musp;render();});
   r.querySelectorAll("[data-musstep]").forEach(b=>b.onclick=()=>{const L=["week","last","month","ytd"];const i=L.indexOf(UI.musP||"week")+(+b.dataset.musstep);if(i>=0&&i<L.length){UI.musP=L[i];render();}});
