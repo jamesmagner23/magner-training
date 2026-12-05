@@ -588,6 +588,21 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .sheet.lg .lg-f input{width:100%!important;min-width:0;height:40px!important;padding:0 10px!important;margin:0;border:0!important;border-radius:10px!important;background:var(--sunken)!important;font-family:var(--sans)!important;font-size:16px!important;font-weight:500;color:var(--ink);text-align:left;-webkit-appearance:none;appearance:none;box-shadow:none}
 .sheet.lg .lg-f input::-webkit-date-and-time-value{text-align:left}
 .sheet.lg .lg-f input::placeholder{color:var(--ink3)}
+.dch{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dch.up{color:#1E8A5C;background:rgba(42,157,111,.12)}.dch.dn{color:#C9383D;background:rgba(229,72,77,.1)}.dch.fl{color:var(--ink3);background:var(--sunken)}
+.tr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.tr-t{background:var(--sunken);border-radius:12px;padding:12px}
+.tr-k{font-size:12px;color:var(--ink3)}.tr-v{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:2px 0 6px;font-variant-numeric:tabular-nums}.tr-v small{font-size:13px;font-weight:450;color:var(--ink3)}
+.tr-h{font-size:13px;font-weight:600;margin:20px 0 8px}
+.tr-bars{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;height:110px}
+.tr-b{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}.tr-b span{font-size:10px;color:var(--ink3);white-space:nowrap}
+.tr-col{flex:1;width:100%;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;background:var(--sunken)}
+.tr-col i{display:block;width:100%}.tr-col i.up,.tr-leg i.up{background:#3E83E6}.tr-col i.lo,.tr-leg i.lo{background:#4FB09A}
+.tr-leg{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-top:8px}.tr-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.kl{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.kl-l b{display:block;font-weight:550;font-size:15px}.kl-l span{font-size:12px;color:var(--ink3)}
+.spk{width:84px;height:26px}.spk polyline{fill:none;stroke:var(--ink2);stroke-width:1.8;stroke-linejoin:round}.spk circle{fill:var(--ink)}
+.kl-r{text-align:right}
 </style>
 
 </head>
@@ -1367,6 +1382,40 @@ function bindMeals(r){
 }
 
 /* Gym feedback tab: written like a coach, not a list */
+/* Gym trends, Strava style */
+const KEYLIFTS=["trapbar","deadlift","squat","fsquat","bench","ohp","row","pullup","chinup","bss","rdl","hipthrust","legpress"];
+function gymAgg(ls,from,to){const o={t:0,n:0,sets:0,up:0,lo:0,core:0,min:0};ls.filter(l=>l.date>=from&&l.date<=to).forEach(l=>{o.n++;o.min+=+l.min||0;const bw=+l.bw||bodyW();
+  (l.ex||[]).forEach(x=>{const e=EXI[x.id]||{t:"w",p:[],s:[],bw:0};doneSets(x).forEach(st=>{const v=setLoad(e,st,bw);o.t+=v;o.sets++;const m=e.p[0];if(UPPER.includes(m))o.up+=v;else if(LOWER.includes(m))o.lo+=v;else o.core++;});});});return o;}
+function dChip(cur,prev){if(!prev&&!cur)return '<span class="dch fl">–</span>';if(!prev)return '<span class="dch up">New</span>';const pc=(cur-prev)/prev*100;if(Math.abs(pc)<1)return '<span class="dch fl">0%</span>';
+  return '<span class="dch '+(pc>0?'up':'dn')+'">'+(pc>0?'▲':'▼')+' '+Math.round(Math.abs(pc))+'%</span>';}
+function sparkSvg(v){if(v.length<2)return '';const W=84,H=26,mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1;const pts=v.map((y,i)=>[(i/(v.length-1))*(W-4)+2,H-3-((y-mn)/r)*(H-6)]);
+  return '<svg class="spk" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><polyline points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/><circle cx="'+pts[pts.length-1][0].toFixed(1)+'" cy="'+pts[pts.length-1][1].toFixed(1)+'" r="2.6"/></svg>';}
+function gymTrends(ls){
+  UI.trP=UI.trP||"7";const n=+UI.trP;const to=TODAY,from=addD(TODAY,-(n-1)),pto=addD(from,-1),pfrom=addD(pto,-(n-1));
+  const C=gymAgg(ls,from,to),P=gymAgg(ls,pfrom,pto);
+  const tile=(k,v,c,p,unit)=>'<div class="tr-t"><div class="tr-k">'+k+'</div><div class="tr-v">'+v+(unit?'<small>'+unit+'</small>':'')+'</div>'+dChip(c,p)+'</div>';
+  const tt=x=>x>=1000?(x/1000).toFixed(1):Math.round(x), tu=x=>x>=1000?' t':' kg';
+  let h='<div class="seg" role="group" aria-label="Compare" style="margin-top:2px">'+[["7","7 days"],["28","4 weeks"]].map(o=>'<button data-trp="'+o[0]+'" aria-pressed="'+(UI.trP===o[0])+'">'+o[1]+'</button>').join("")+'</div>'+
+    '<div class="sub" style="margin-top:8px">'+fD(from)+' to today, compared with the '+(n===7?'7 days':'4 weeks')+' before</div>';
+  h+='<div class="tr-grid">'+tile("Total lifted",tt(C.t),C.t,P.t,tu(C.t))+tile("Sessions",C.n,C.n,P.n)+tile("Upper body",tt(C.up),C.up,P.up,tu(C.up))+tile("Lower body",tt(C.lo),C.lo,P.lo,tu(C.lo))+tile("Sets",C.sets,C.sets,P.sets)+tile("Time",C.min||"–",C.min,P.min,C.min?" min":"")+'</div>';
+  // weekly stacked bars, 8 weeks
+  const wks=[7,6,5,4,3,2,1,0].map(k=>{const m=addD(monOf(TODAY),-7*k);return {m,...gymAgg(ls,m,addD(m,6))};}), mx=Math.max(1,...wks.map(w=>w.up+w.lo));
+  h+='<div class="tr-h">Upper and lower by week</div><div class="tr-bars">'+wks.map(w=>'<div class="tr-b"><div class="tr-col"><i class="lo" style="height:'+(w.lo/mx*100).toFixed(1)+'%"></i><i class="up" style="height:'+(w.up/mx*100).toFixed(1)+'%"></i></div><span>'+(w.m===monOf(TODAY)?'Now':pISO(w.m).getDate()+' '+MON[pISO(w.m).getMonth()])+'</span></div>').join("")+'</div>'+
+    '<div class="tr-leg"><span><i class="up"></i>Upper</span><span><i class="lo"></i>Lower</span></div>';
+  // key lifts
+  const since=addD(TODAY,-55), rows=[];
+  KEYLIFTS.forEach(id=>{const e=EXI[id];if(!e)return;const ses=[];ls.filter(l=>l.date>=since).forEach(l=>(l.ex||[]).filter(x=>x.id===id).forEach(x=>{const ds=doneSets(x);if(!ds.length)return;
+      if(e.t==="w"){const best=ds.reduce((a,st)=>{const v=e1rm(st.w,st.r)||(+st.w||0);return v>a.v?{v,st}:a;},{v:0,st:null});if(best.st)ses.push({d:l.date,v:best.v,st:best.st});}
+      else{const best=ds.reduce((a,st)=>(+st.r||0)>a.v?{v:+st.r||0,st}:a,{v:0,st:null});if(best.st)ses.push({d:l.date,v:best.v,st:best.st});}}));
+    if(!ses.length)return;ses.sort((x,y)=>x.d.localeCompare(y.d));const f=ses[0],l=ses[ses.length-1],top=ses.reduce((a,b)=>b.v>a.v?b:a);
+    rows.push({e,ses,f,l,top,last:l.d});});
+  rows.sort((x,y)=>y.last.localeCompare(x.last));
+  h+='<div class="tr-h">Key lifts, last 8 weeks</div>'+(rows.length?rows.map(r=>{const w=r.e.t==="w";
+      return '<div class="kl"><div class="kl-l"><b>'+esc(r.e.name)+'</b><span>'+(w?'Est. max '+Math.round(r.l.v)+' kg':'Best '+r.l.v+' reps')+' · last '+esc(fSet(r.e,r.l.st))+'</span></div>'+sparkSvg(r.ses.map(z=>z.v))+'<div class="kl-r">'+(r.ses.length>1?dChip(r.l.v,r.f.v):'<span class="dch fl">1 session</span>')+'</div></div>';}).join("")
+    :'<div class="empty">Trap bar, squat, bench, press, rows and pull-ups show here once you log them.</div>');
+  return h;
+}
+
 function gymFeedback(){
   const L=lifts(); const last=L[L.length-1]; if(!last)return '<div class="empty">Log a session and the feedback lands here.</div>';
   const st=sessStats(last), mins=+last.min||0, sum=k=>k.reduce((a,m)=>a+(st.mus[m]||0),0);
@@ -2494,19 +2543,10 @@ function vGym(){
     '<div class="metrics"><div class="m"><div class="k">Sessions</div><div class="v">'+A.n+'</div></div><div class="m"><div class="k">Sets</div><div class="v">'+A.sets+'</div></div><div class="m"><div class="k">Reps</div><div class="v">'+A.reps+'</div></div><div class="m"><div class="k">Annual run rate</div><div class="v">'+fT(rr)+'<small>/ yr</small></div></div></div>'+
     '<div class="eb" style="margin-top:16px">Weekly, last 12 weeks</div><div class="wkt">'+wk.map(x=>'<span title="'+fD(x.m)+': '+fT(x.t)+'">'+(x.t?'<em>'+(x.t>=1000?(x.t/1000).toFixed(x.t>=10000?0:1):Math.round(x.t))+'</em>':'')+'<i style="height:'+Math.max(2,x.t/wmx*100*0.82).toFixed(1)+'%" class="'+(x.m===monOf(TODAY)?'cur':x.t?'done':'')+'"></i></span>').join("")+'</div><div class="wkt-lab"><span>'+fD(wk[0].m)+'</span><span>This week</span></div>';
   UI.gymTab=UI.gymTab||"totals";
-  let trH='';{const since=addD(TODAY,-55);const by={};ls.filter(l=>l.date>=since).forEach(l=>(l.ex||[]).forEach(x=>{const e=EXI[x.id];if(!e)return;const ds=doneSets(x);if(!ds.length)return;const top=ds.slice().sort((p,q)=>((+q.w||0)-(+p.w||0))||((+q.r||0)-(+p.r||0)))[0];(by[x.id]=by[x.id]||[]).push({d:l.date,st:top,e});}));
-    const rows=Object.keys(by).filter(k=>by[k].length>=2).sort((x,y)=>by[y].length-by[x].length).slice(0,7).map(k=>{const L2=by[k].sort((p,q)=>p.d.localeCompare(q.d)),f=L2[0],l=L2[L2.length-1],e=f.e;
-      const sc=st=>e.t==="w"?(e1rm(st.w,st.r)||(+st.w||0)):(+st.r||0)+(+st.w||0);const dv=sc(l.st)-sc(f.st);const cls=dv>0.01?"up":dv<-0.01?"dn":"fl";
-      return '<div class="gtr"><div><b>'+esc(e.name)+'</b><div class="sub">'+L2.length+' sessions since '+fD(f.d)+'</div></div><div class="gtr-v"><span class="sub">'+esc(fSet(e,f.st))+'</span> → <b class="'+cls+'">'+esc(fSet(e,l.st))+'</b></div></div>';}).join("");
-    const m4=liftAgg(addD(TODAY,-27),TODAY);const lastLow=ls.slice().reverse().find(l=>(l.ex||[]).some(x=>{const e=EXI[x.id];return e&&LOWER.some(m=>e.p.includes(m));}));
-    const wks=[0,1,2,3,4,5,6,7].map(n=>{const m=addD(monOf(TODAY),-7*n);return ls.filter(l=>l.date>=m&&l.date<=addD(m,6)).length;}).reverse();
-    trH='<div class="eb" style="margin-top:16px">Top sets, last 8 weeks</div>'+(rows||'<div class="empty">Do the same lift twice and its trend shows here.</div>')+
-      '<div class="eb" style="margin-top:18px">Upper vs lower, last 4 weeks</div>'+(m4.sets?splitBar(m4.mus):'<div class="sub">No sets in the last 4 weeks.</div>')+
-      '<div class="metrics" style="margin-top:12px"><div class="m"><div class="k">Last lower body</div><div class="v" style="font-size:18px">'+(lastLow?dBetween(lastLow.date,TODAY)+'<small> days ago</small>':'None')+'</div></div><div class="m"><div class="k">Sessions a week</div><div class="v" style="font-size:18px">'+(wks.reduce((a,b2)=>a+b2,0)/8).toFixed(1)+'<small> avg, 8 wks</small></div></div></div>'+
-      '<div class="sub" style="margin-top:6px">Sessions per week: '+wks.join(" · ")+' (oldest to this week)</div>';}
+  const trH=gymTrends(ls);
   const fbH=gymFeedback();
   h+='<section class="card pad gstats"><div class="seg gtabs-top" role="group" aria-label="View" style="margin-bottom:14px">'+[["totals","Totals"],["trends","Trends"],["feedback","Feedback"]].map(o=>'<button data-gymtab="'+o[0]+'" aria-pressed="'+(UI.gymTab===o[0])+'">'+o[1]+'</button>').join("")+'</div>'+
-    (UI.gymTab==="totals"?totH:UI.gymTab==="trends"?'<h2>Trends</h2>'+trH:fbH)+'</section>';
+    (UI.gymTab==="totals"?totH:UI.gymTab==="trends"?trH:fbH)+'</section>';
   h+='<div style="margin-top:14px">'+startH+'</div>';
   h+='<div class="cols two" style="margin-top:14px"><div class="stack">';
   h+='<section class="card pad"><div class="eb">Sessions</div><h2>Recent</h2><div class="glist">'+ls.slice().reverse().slice(0,8).map(l=>{const s=sessStats(l);const top=Object.keys(s.mus).sort((x,y)=>s.mus[y]-s.mus[x]).slice(0,3).map(k=>MUSC[k]).join(", ");
@@ -2695,6 +2735,7 @@ function bind(r){
   r.querySelectorAll("[data-gomeals]").forEach(b=>b.onclick=()=>{UI.tab="meals";render();scrollTo(0,0);});
   bindMeals(r);
   r.querySelectorAll("[data-gymopen]").forEach(b=>b.onclick=()=>openLift(b.dataset.gymopen));
+  r.querySelectorAll("[data-trp]").forEach(b=>b.onclick=()=>{UI.trP=b.dataset.trp;render();});
   r.querySelectorAll("[data-gymtab]").forEach(b=>b.onclick=()=>{UI.tab="gym";render();scrollTo(0,0);});
   r.querySelectorAll("[data-week]").forEach(b=>b.onclick=()=>{const n=+b.dataset.week;UI.openWeek=UI.openWeek===n?-1:n;render();});
   r.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>openDay(b.dataset.day));
