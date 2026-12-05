@@ -1,6 +1,6 @@
 {
-  "name": "Magner Training",
-  "short_name": "Training",
+  "name": "Stacking",
+  "short_name": "Stacking",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
