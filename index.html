@@ -581,6 +581,13 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .xi-h{font-size:13px;font-weight:600;margin:14px 0 4px}
 .xi-cues{margin:0 0 0 18px;padding:0;font-size:14px;line-height:1.5;color:var(--ink2)}.xi-cues li{margin-bottom:3px}
 .xi-why{font-size:14px;line-height:1.5;color:var(--ink2)}
+.lg-strip{gap:16px;padding:12px 0 8px;flex-wrap:nowrap}
+.lg-meta{display:grid;grid-template-columns:.7fr 1.4fr 1fr;gap:8px;margin:0 0 12px}
+.lg-f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lg-f span{font-size:11px;color:var(--ink3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.sheet.lg .lg-f input{width:100%!important;min-width:0;height:40px!important;padding:0 10px!important;margin:0;border:0!important;border-radius:10px!important;background:var(--sunken)!important;font-family:var(--sans)!important;font-size:16px!important;font-weight:500;color:var(--ink);text-align:left;-webkit-appearance:none;appearance:none;box-shadow:none}
+.sheet.lg .lg-f input::-webkit-date-and-time-value{text-align:left}
+.sheet.lg .lg-f input::placeholder{color:var(--ink3)}
 </style>
 
 </head>
@@ -2396,7 +2403,7 @@ const TEMPLATES={
  B:{name:"Strength B",ex:[["stepup",3,8],["slrdl",3,8],["calf",3,12],["pogo",3,20],["bound",3,6],["sideplank",2,40]]},
  M:{name:"Strength maintenance",ex:[["trapbar",2,5],["calf",2,12],["pogo",2,15]]},
  R:{name:"Strength (return)",ex:[["goblet",3,8],["splitsq",3,8],["soleus",3,15],["bridge",3,12],["copen",3,15]]},
- PRD:{name:"Post-run durability (18 min)",ex:[["soleus",3,15],["bridge",3,10],["revlunge",3,8],["copen",3,20],["deadbug",3,8],["sideplank",3,30]]},
+ PRD:{name:"Post-run durability",ex:[["soleus",3,15],["bridge",3,10],["revlunge",3,8],["copen",3,20],["deadbug",3,8],["sideplank",3,30]]},
  K:{name:"Home kettlebell circuit",ex:[["goblet",3,15],["kbswing",3,20],["revlunge",3,10],["slrdl",3,10],["soleus",3,15],["pushup",3,12],["dbrow",3,12],["deadbug",3,10],["sideplank",3,30]]},
  U:{name:"Upper body",ex:[["bench",3,8],["row",3,8],["ohp",3,8],["pullup",3,8],["curl",2,12],["pushdown",2,12]]},
 };
@@ -2572,7 +2579,7 @@ function openLogger(L){
   const undo=()=>{if(!hist.length)return;L.ex=JSON.parse(hist.pop());(L.ex||[]).forEach(regEx);swapI=-1;armed=-1;keep();draw();toast("Undone");};
   const draw=()=>{const s=sessStats({...L,ex:L.ex.map(x=>({...x,sets:x.sets.filter(st=>st.done)}))});
     let x='<div class="lg-top"><button class="btn ghost" type="button" id="lgX">Close</button><input id="lgName" class="lg-name" value="'+esc(L.name)+'" aria-label="Session name"><button class="btn" type="button" id="lgFin">Finish</button></div>';
-    x+='<div class="lg-strip">'+(hist.length?'<button type="button" class="lg-undo" id="lgUndo">↶ Undo</button>':'')+'<span><b>'+fT(s.t)+'</b> lifted</span><span><b>'+s.sets+'</b> sets</span><label class="lg-min"><input id="lgMin" inputmode="numeric" value="'+(L.minSet?L.min:"")+'" placeholder="'+(L.t0&&!L.id?Math.floor((Date.now()-L.t0)/60000):(L.min||"0"))+'" aria-label="Duration in minutes"> min</label><span class="lg-when"><input type="date" id="lgDate" value="'+L.date+'" aria-label="Date"><input type="time" id="lgTime" value="'+esc(L.start||"")+'" aria-label="Start time"></span></div>';
+    x+='<div class="lg-strip">'+(hist.length?'<button type="button" class="lg-undo" id="lgUndo">↶ Undo</button>':'')+'<span><b>'+fT(s.t)+'</b> lifted</span><span><b>'+s.sets+'</b> sets</span></div><div class="lg-meta"><label class="lg-f"><span>Minutes</span><input id="lgMin" inputmode="numeric" value="'+(L.minSet?L.min:"")+'" placeholder="'+(L.t0&&!L.id?Math.floor((Date.now()-L.t0)/60000):(L.min||"0"))+'" aria-label="Duration in minutes"></label><label class="lg-f"><span>Date</span><input type="date" id="lgDate" value="'+L.date+'" aria-label="Date"></label><label class="lg-f"><span>Start</span><input type="time" id="lgTime" value="'+esc(L.start||"")+'" aria-label="Start time"></label></div>';
     x+='<form class="lg-quick" id="lgQ"><input id="lgQi" placeholder="Quick add: squat 3x5 100, plank 3x40s" autocomplete="off" aria-label="Quick add"><button class="btn ghost" type="submit">Add</button></form>';
     x+=L.ex.map((xx,i)=>{const e=EXI[xx.id]||{name:xx.name||xx.id,t:"w",p:[],s:[]};const last=lastFor(xx.id,L.id);
       return '<div class="lg-ex"><div class="lg-exh"><div><b>'+esc(e.name)+'</b><button type="button" class="xi-btn" data-exinfo="'+esc(xx.id)+'" aria-label="What is '+esc(e.name)+'?">i</button><div class="sub">'+e.p.map(m=>MUSC[m]).join(", ")+(last?' · last '+doneSets(last.x).map(st=>fSet(e,st)).slice(0,3).join(", "):'')+'</div></div><span class="lg-acts"><button type="button" class="lg-sw" data-swap="'+i+'" aria-label="Swap exercise">Swap</button><button type="button" class="lg-rm'+(armed===i?' on':'')+'" data-rmex="'+i+'" aria-label="'+(armed===i?'Tap again to remove':'Remove exercise')+'">'+(armed===i?'Remove?':'×')+'</button></span></div>'+(swapI===i?'<div class="lg-swp" id="lgSw"><input id="lgSq" placeholder="Swap to… e.g. seated row" autocomplete="off"><div class="pick" id="lgSl"></div></div>':'')+
