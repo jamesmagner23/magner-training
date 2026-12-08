@@ -623,7 +623,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .rc-chev{width:9px;height:9px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);margin-right:4px;transition:transform .2s}.rc[open] .rc-chev{transform:rotate(-135deg)}
 .rc-rows{padding:0 16px}.rc-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .rc-k{font-size:14px;color:var(--ink2)}.rc-v{font-size:16px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}.rc-v small{font-size:12px;font-weight:450;color:var(--ink3)}
-.rc-c{grid-column:1/-1;font-size:12px;color:var(--ink3)}.rc-c.up{color:#1E8A5C}.rc-c.dn{color:#C9383D}
+.rc-c{grid-column:1/-1;font-size:12px;color:var(--ink3)}.rc-l7{color:var(--ink2);margin-top:2px}.rc-l7 b{color:var(--ink);font-weight:600}.rc-sc{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:8px}.rc-sc span{font-size:10px;text-align:center;padding:5px 0;border-radius:6px;background:var(--line);color:var(--ink3)}.rc-sc span.on{color:#fff;font-weight:600}.rc-sc .on.good{background:#1E8A5C}.rc-sc .on.warn{background:#C98A1E}.rc-sc .on.bad{background:#C9383D}.rc-c.up{color:#1E8A5C}.rc-c.dn{color:#C9383D}
 .rc-note{font-size:12px;color:var(--ink3);line-height:1.45;padding:10px 16px 14px;border-top:1px solid var(--line)}
 </style>
 
@@ -1917,7 +1917,11 @@ function recoveryCard(){
   const sleepTxt=n.asleep?hm(+n.asleep):"–";
   const why=[(n.asleep>=420?"Good sleep":n.asleep>=360?"OK sleep":"Short sleep"),
     (hrvB&&n.hrv?(n.hrv>=hrvB*1.06?"HRV up":n.hrv<=hrvB*0.9?"HRV down":"HRV steady"):""),
-    (tsb<-20?"legs carrying a lot of load":tsb<-10?"legs carrying some load":"legs fresh")].filter(Boolean).join(" · ");
+    (tsb<-30?"legs overloaded":tsb<-10?"legs carrying load":tsb<5?"load in balance":"legs fresh")].filter(Boolean).join(" · ");
+  const wk=(a,b)=>{let km=0,gym=0;Object.values(S.runs).forEach(r=>{if(r.date>a&&r.date<=b){const k=sportKind(r);if(k==="run")km+=+r.km||0;else if(k==="gym")gym++;}});return{km,gym};};
+  const w0=wk(addD(TODAY,-7),TODAY);let uK=0;for(let i=1;i<=4;i++)uK+=wk(addD(TODAY,-7*(i+1)),addD(TODAY,-7*i)).km;uK/=4;
+  const L7='Last 7 days: <b>'+Math.round(w0.km)+' km</b> run, <b>'+w0.gym+'</b> gym'+(uK?' · your usual '+Math.round(uK)+' km':'');
+  const LD=tsb<-30?["Overdoing it","More training than your body is soaking up. Ease off for a few days.",0,"bad"]:tsb<-10?["Working hard","Legs are a bit tired from recent weeks. Normal in a build.",1,"warn"]:tsb<5?["Balanced","Training and recovery are even. Not tired, not rested.",2,"good"]:["Fresh","Well rested. Good for a hard session or a race.",3,"good"];
   const C=2*Math.PI*26, off=C*(1-sc/100);
   return '<details class="card rc"'+(UI.rcOpen?' open':'')+'><summary class="rc-top"><svg class="rc-ring '+V[1]+'" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="tr"/><circle cx="32" cy="32" r="26" class="fg" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/><text x="32" y="37" text-anchor="middle">'+sc+'</text></svg>'+
     '<div class="rc-m"><div class="eb">Recovery'+(n.date!==TODAY?' · '+fD(n.date):'')+'</div><b>'+V[0]+'</b><span>'+esc(why)+'</span></div><span class="rc-chev" aria-hidden="true"></span></summary>'+
@@ -1925,8 +1929,9 @@ function recoveryCard(){
       '<div class="rc-r"><span class="rc-k">Sleep</span><span class="rc-v">'+sleepTxt+'<small> · '+(n.bed||"")+' to '+(n.wake||"")+'</small></span>'+cmp(+n.asleep,slB,true,"",hm)+'</div>'+
       '<div class="rc-r"><span class="rc-k">HRV</span><span class="rc-v">'+(n.hrv||"–")+'<small> ms</small></span>'+cmp(+n.hrv,hrvB,true," ms")+'</div>'+
       '<div class="rc-r"><span class="rc-k">Resting heart rate</span><span class="rc-v">'+(n.rhr||"–")+'<small> bpm</small></span>'+cmp(+n.rhr,rhrB,false," bpm")+'</div>'+
-      '<div class="rc-r"><span class="rc-k">Training load</span><span class="rc-v">'+(tsb<-30?"Overdoing it":tsb<-10?"Working hard":tsb<5?"Balanced":"Fresh")+'</span><span class="rc-c">from the last few weeks of sessions</span></div>'+
-    '</div><div class="rc-note">The score starts from your Oura sleep score, then moves with your HRV and resting heart rate against your own normal, and with how much training you’re carrying. Higher HRV and lower resting heart rate mean you’ve recovered well.</div></details>';
+      '<div class="rc-r rc-load"><span class="rc-k">Training load</span><span class="rc-v">'+LD[0]+'</span><span class="rc-c">'+LD[1]+'</span><span class="rc-c rc-l7">'+L7+'</span>'+
+        '<div class="rc-sc" aria-hidden="true">'+["Overdoing","Working hard","Balanced","Fresh"].map((t,i)=>'<span class="'+(i===LD[2]?'on '+LD[3]:'')+'">'+t+'</span>').join("")+'</div></div>'+
+    '</div><div class="rc-note">The score starts from your Oura sleep score, then moves with your HRV and resting heart rate against your own normal, and with how much training you’re carrying. Training load comes from your runs and gym sessions on Strava, not the ring, so it works whether or not you wear Oura during the day.</div></details>';
 }
 
 function engineCard(){
