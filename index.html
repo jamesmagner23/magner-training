@@ -534,13 +534,13 @@ button.race{cursor:pointer;border:0}
 .moremenu[hidden]{display:none}
 .moremenu button{text-align:left;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:500}
 .moremenu button:hover,.moremenu button[aria-current="page"]{background:var(--sunken)}
-section.card.hastog{position:relative}
-section.card.hastog>.ch,section.card.hastog>.eb:first-of-type,section.card.hastog>h2:first-of-type{padding-right:40px}
+section.card.hastog,section.dk.hastog{position:relative}
+section.card.hastog>.ch,section.dk.hastog>.ch,section.card.hastog>.eb:first-of-type,section.dk.hastog>.eb:first-of-type,section.card.hastog>h2:first-of-type,section.dk.hastog>h2:first-of-type{padding-right:40px}
 .ctog{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;background:var(--sunken);display:flex;align-items:center;justify-content:center;z-index:2}
 .ctog::before{content:"";width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:translateY(2px) rotate(-135deg);transition:transform .2s}
-section.card.mini .ctog::before{transform:translateY(-2px) rotate(45deg)}
-section.card.mini>*:not(.ctog):not(.ch):not(.eb):not(h2){display:none!important}
-section.card.mini{padding-bottom:16px}
+section.card.mini .ctog::before,section.dk.mini .ctog::before{transform:translateY(-2px) rotate(45deg)}
+section.card.mini>*:not(.ctog):not(.ch):not(.eb):not(h2),section.dk.mini>*:not(.ctog):not(.ch):not(.eb):not(h2){display:none!important}
+section.card.mini,section.dk.mini{padding-bottom:16px}
 .eng .lede{margin-top:6px}
 .eng-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .eng-box{background:var(--sunken);border-radius:12px;padding:14px}
@@ -2824,7 +2824,7 @@ const TABS=[["today","Today"],["plan","Plan"],["fitness","Fitness"],["gym","Gym"
 /* Collapsible cards (Today) */
 function cKey(sec){const h2=sec.querySelector("h2"),eb=sec.querySelector(".eb");let k=eb?eb.textContent.split("·")[0].trim():"";if(!k||/\d/.test(k))k=h2?h2.textContent.trim():k;return UI.tab+":"+k;}
 function cGet(){try{return JSON.parse(localStorage.getItem("mt-mini")||"{}");}catch(e){return {};}}
-function addCollapse(root){const st=cGet();root.querySelectorAll("section.card").forEach(sec=>{if(sec.querySelector(":scope>.ctog"))return;const k=cKey(sec);sec.classList.add("hastog");if(st[k])sec.classList.add("mini");
+function addCollapse(root){const st=cGet();root.querySelectorAll("section.card,section.dk").forEach(sec=>{if(sec.querySelector(":scope>.ctog"))return;const k=cKey(sec);sec.classList.add("hastog");if(st[k])sec.classList.add("mini");
   const b=document.createElement("button");b.type="button";b.className="ctog";b.setAttribute("aria-label",st[k]?"Expand":"Minimise");b.setAttribute("aria-expanded",String(!st[k]));
   b.onclick=e=>{e.stopPropagation();const m=sec.classList.toggle("mini");const s2=cGet();if(m)s2[k]=1;else delete s2[k];try{localStorage.setItem("mt-mini",JSON.stringify(s2));}catch(_){}b.setAttribute("aria-expanded",String(!m));b.setAttribute("aria-label",m?"Expand":"Minimise");};
   sec.prepend(b);});}
