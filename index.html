@@ -614,6 +614,8 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .syncrow{display:flex;gap:8px;margin:-6px 0 14px;flex-wrap:wrap}
 .syncb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line2);font-size:13px;font-weight:500;color:var(--ink)}
 .syncb span{font-size:14px;color:var(--ink2)}.syncb:disabled{opacity:.6}
+.slp-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.slp-row b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.slp-row span{font-size:11.5px;color:var(--ink3)}
+.slp-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:56px;margin-top:12px}.slp-bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}.slp-bars i{display:block;width:100%;border-radius:4px;background:#6E7BDB}.slp-bars i.lo{background:#E5A04D}.slp-bars span{font-size:10px;color:var(--ink3)}
 </style>
 
 </head>
@@ -677,7 +679,7 @@ function passwordPrompt(){
 function showSignin(){$("#signin").hidden=false;$("#app").hidden=true;$("#topbar").hidden=true;}
 function hideSignin(){$("#signin").hidden=true;$("#app").hidden=false;$("#topbar").hidden=false;}
 
-const S={chat:[],bloods:{},weeks:{},runs:{},log:{},lifts:{},meals:{},notes:[],settings:{vdot:52,goalMarathon:"2:57:00"},db:null,loaded:false};
+const S={chat:[],bloods:{},sleep:{},weeks:{},runs:{},log:{},lifts:{},meals:{},notes:[],settings:{vdot:52,goalMarathon:"2:57:00"},db:null,loaded:false};
 const UI={tab:"today",sel:null,openWeek:null,recipe:4};
 try{const t=localStorage.getItem("mt-tab"); if(t&&t!=="runs") UI.tab=t;}catch(e){}
 
@@ -892,7 +894,7 @@ function vToday(){
     const nx=Object.values(idx).map(x=>x.d).filter(x=>x.date>TODAY&&(+x.km||["cross","strength"].includes(x.kind))).sort((a,b)=>a.date.localeCompare(b.date))[0];
     heroDate=nx?nx.date:null;hero=doneCard(d)+(nx?sessionCard(nx,weekOf(nx.date),nx.date===addD(TODAY,1)?"Tomorrow":"Next up"):"");}
   let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
-  h+='<div class="cols two"><div class="stack">'+heroA;
+  h+='<div class="cols two"><div class="stack">'+heroA+(date===TODAY?sleepCard():'');
    let nextCard="";if(next&&next.date!==d.date&&next.date!==heroDate)nextCard='<section class="card pad z-'+sessZone(next)+'" style="border-left:3px solid var(--zc)"><div class="eb acc">Next key session · '+fD(next.date,true)+'</div><h2>'+esc(next.title)+'</h2><div class="sub mono" style="margin-top:4px">'+next.km+' km</div><button class="btn ghost" style="margin-top:12px" data-day="'+next.date+'">View session</button></section>';
   const days7=w.days.length>7?w.days.slice(dayPos(w),dayPos(w)+7):w.days;
   {const dts=days7.map(x=>x.date); const {t}=weekTotals(dts); const tot=Object.values(t).reduce((q,s2)=>({n:q.n+s2.n,sec:q.sec+s2.sec,tss:q.tss+s2.tss}),{n:0,sec:0,tss:0}); const runWeek=P>0||A>0; const ft=lastFoot(dts);
@@ -1888,6 +1890,15 @@ function readyCard(){
   '</section>';
 }
 
+function sleepCard(){const ks=Object.keys(S.sleep||{}).sort();if(!ks.length)return "";const n=S.sleep[ks[ks.length-1]],wk=ks.slice(-7).map(k=>S.sleep[k]);
+  const hm=m=>Math.floor(m/60)+'h '+String(m%60).padStart(2,"0");const avg=f=>Math.round(wk.reduce((a,x)=>a+(+x[f]||0),0)/wk.length);
+  const old=n.date!==TODAY, sc=+n.score||0, tone=sc>=85?"good":sc>=70?"":"warn";
+  const mx=Math.max(...wk.map(x=>+x.asleep||0),480);
+  return '<section class="card pad slp"><div class="ch"><div class="eb acc">Sleep'+(old?' · '+fD(n.date):' · last night')+'</div><span class="chip '+tone+'">Score '+sc+'</span></div>'+
+   '<div class="slp-row"><div><b>'+hm(+n.asleep||0)+'</b><span>asleep</span></div><div><b>'+(n.bed||"")+'</b><span>to '+(n.wake||"")+'</span></div><div><b>'+(n.hrv||"–")+'</b><span>HRV ms</span></div><div><b>'+(n.rhr||"–")+'</b><span>resting HR</span></div></div>'+
+   '<div class="slp-bars">'+wk.map(x=>'<div><i style="height:'+((+x.asleep||0)/mx*100).toFixed(0)+'%" class="'+((+x.score||0)<70?'lo':'')+'"></i><span>'+["S","M","T","W","T","F","S"][pISO(x.date).getDay()]+'</span></div>').join("")+'</div>'+
+   '<div class="sub" style="margin-top:6px">7 nights: '+hm(avg("asleep"))+' average, HRV '+avg("hrv")+' ms. From Oura.</div></section>';}
+
 function engineCard(){
   const all=pmc(400); if(!all.length)return "";
   const now=all[all.length-1], wk=all[Math.max(0,all.length-8)], ctl=now.rctl, atl=now.atl, tsb=now.tsb, rate=(now.rctl-wk.rctl);
@@ -2859,6 +2870,7 @@ function startData(){
   db.collection("runs").onSnapshot(s=>{S.runs={};s.docs.forEach(d=>{if(d.exists)S.runs[d.id]=d.data();});sched();},()=>{});
   db.collection("lifts").onSnapshot(s=>{S.lifts={};s.docs.forEach(d=>{if(d.exists)S.lifts[d.id]=d.data();});sched();},()=>{});
   db.collection("meals").onSnapshot(s=>{S.meals={};s.docs.forEach(d=>{if(d.exists)S.meals[d.id]=d.data();});sched();},()=>{});
+  db.collection("sleep").onSnapshot(s=>{S.sleep={};s.docs.forEach(d=>{if(d.exists)S.sleep[d.id]=d.data();});sched();},()=>{});
   db.collection("bloods").onSnapshot(s=>{S.bloods={};s.docs.forEach(d=>{if(d.exists)S.bloods[d.id]=d.data();});sched();},()=>{});
   db.collection("log").onSnapshot(s=>{S.log={};s.docs.forEach(d=>{if(d.exists)S.log[d.id]=d.data();});sched();},()=>{});
   db.collection("notes").onSnapshot(s=>{S.notes=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));sched();},()=>{});
