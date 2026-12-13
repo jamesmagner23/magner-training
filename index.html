@@ -646,6 +646,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .gp-sel{position:relative;flex:none}.gp-sel select{position:absolute;inset:0;opacity:0;font-size:16px;width:100%;cursor:pointer}.gp-sel span{display:inline-block;font-size:13px;font-weight:500;padding:7px 12px;border-radius:999px;border:1px dashed var(--line2);color:var(--ink2);white-space:nowrap}.gp-sel.set span{border:0;background:#5B6B7A;color:#fff}.gp-sel.done span{background:var(--good)}
 .gtoday{display:flex;align-items:center;gap:12px;padding:12px 14px}.gt-tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:#fff;color:#fff;font-size:15px;font-weight:700;flex:none;cursor:pointer;touch-action:manipulation}.gt-tick[aria-pressed=true]{background:var(--good);border-color:var(--good)}
 .gt-m{flex:1;min-width:0}.gt-m .eb{display:block}.gt-m b{font-weight:600;font-size:15px}.gtoday.done .gt-m b{color:var(--ink3);text-decoration:line-through}.gt-s{font-size:13px;color:var(--good);font-weight:600}.gt-go{padding:7px 14px}
+svg.scrub{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
 </style>
 
 </head>
@@ -1074,17 +1075,27 @@ function areaChart(vals,labels,opts){
   if(opts.join)g+='<path d="M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')+'" fill="none" stroke="var(--line2)" stroke-width="1.5"/>';
   pts.forEach((p,i)=>{const last=i===n-1,col=opts.dotFn?opts.dotFn(i):null;g+=col?'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(last?5.5:4)+'" fill="'+col+'" stroke="#fff" stroke-width="'+(last?2:1.5)+'"/>':'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(last?4.5:3)+'" fill="'+(last?(opts.lastCol||'var(--accent)'):'#fff')+'" stroke="'+(last?'#fff':(opts.dotCol||'var(--accent)'))+'" stroke-width="'+(last?2:1.6)+'"/>';});
   labels.forEach((t,i)=>{if(t)g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+t+'</text>';});
-  return '<svg class="bars pf-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opts.aria||'')+'">'+g+'</svg>';
+  if(opts.scrub){const li=n-1;g+='<line class="sc-l" x1="'+pts[li][0].toFixed(1)+'" x2="'+pts[li][0].toFixed(1)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--ink)" stroke-width="1.5"/><circle class="sc-d" cx="'+pts[li][0].toFixed(1)+'" cy="'+pts[li][1].toFixed(1)+'" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2.5"/>';}
+  return '<svg class="bars pf-chart'+(opts.scrub?' scrub':'')+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opts.aria||'')+'"'+(opts.scrub?' data-scrub="'+opts.scrub+'" data-px="'+pts.map(p=>p[0].toFixed(1)).join(',')+'" data-py="'+pts.map(p=>p[1].toFixed(1)).join(',')+'"':'')+'>'+g+'</svg>';
 }
 function wkLabels(mons){let last="";return mons.map(m=>{const mo=MON[pISO(m).getMonth()];if(mo!==last){last=mo;return mo.toUpperCase();}return "";});}
 function weekVolCard(){
   const mon=monOf(TODAY), ws=[];for(let i=11;i>=0;i--)ws.push(wkRuns(addD(mon,-7*i)));
   const c=ws[11], prev=ws.slice(7,11), avg=prev.reduce((a,w)=>a+w.km,0)/4;
   const hm=s=>Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m';
-  return '<section class="card pad pf"><div class="eb">This week · run</div><div class="pf-stats"><div><span class="k">Distance</span><b>'+c.km.toFixed(1)+'<small> km</small></b></div><div><span class="k">Time</span><b>'+hm(c.sec)+'</b></div><div><span class="k">Elev gain</span><b>'+Math.round(c.el)+'<small> m</small></b></div></div>'+
-    '<div class="sub" style="margin:10px 0 4px">Past 12 weeks · your last 4 weeks averaged '+Math.round(avg)+' km</div>'+
-    areaChart(ws.map(w=>({v:w.km})),wkLabels(ws.map(w=>w.mon)),{fill:1,line:1,unit:' km',step:20,min:40,aria:'Weekly running km, last 12 weeks'})+'</section>';
+  window._volW=ws.map(w=>({l:w.mon===mon?'This week':fD(w.mon)+' to '+fD(addD(w.mon,6)),km:w.km.toFixed(1),t:hm(w.sec),el:Math.round(w.el),n:w.n}));
+  return '<section class="card pad pf"><div class="eb" id="volL">This week · run</div><div class="pf-stats"><div><span class="k">Distance</span><b><span id="volK">'+c.km.toFixed(1)+'</span><small> km</small></b></div><div><span class="k">Time</span><b id="volT">'+hm(c.sec)+'</b></div><div><span class="k">Elev gain</span><b><span id="volE">'+Math.round(c.el)+'</span><small> m</small></b></div></div>'+
+    '<div class="sub" style="margin:10px 0 4px">Past 12 weeks · tap or drag across to see any week · last 4 weeks averaged '+Math.round(avg)+' km</div>'+
+    areaChart(ws.map(w=>({v:w.km})),wkLabels(ws.map(w=>w.mon)),{fill:1,line:1,unit:' km',step:20,min:40,scrub:'vol',aria:'Weekly running km, last 12 weeks. Tap a week to see it.'})+'</section>';
 }
+function scrubAt(svg,clientX){const px=svg.dataset.px.split(",").map(Number),py=svg.dataset.py.split(",").map(Number),r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,x=(clientX-r.left)/r.width*vb.width;
+  let i=0,bd=1e9;px.forEach((v,j)=>{const d=Math.abs(v-x);if(d<bd){bd=d;i=j;}});
+  const l=svg.querySelector(".sc-l"),d=svg.querySelector(".sc-d");l.setAttribute("x1",px[i]);l.setAttribute("x2",px[i]);d.setAttribute("cx",px[i]);d.setAttribute("cy",py[i]);
+  if(svg.dataset.scrub==="vol"&&window._volW){const w=window._volW[i];$("#volL").textContent=w.l+" · run";$("#volK").textContent=w.km;$("#volT").textContent=w.t;$("#volE").textContent=w.el;}}
+document.addEventListener("pointerdown",e=>{const sv=e.target.closest&&e.target.closest("svg.scrub");if(!sv)return;sv._drag=1;scrubAt(sv,e.clientX);});
+document.addEventListener("pointermove",e=>{const sv=e.target.closest&&e.target.closest("svg.scrub");if(sv&&(sv._drag||e.pointerType==="mouse"))scrubAt(sv,e.clientX);});
+document.addEventListener("pointerup",()=>{document.querySelectorAll("svg.scrub").forEach(s=>s._drag=0);});
+
 function effortWeeks(n){const d=dailyLoad(),mon=monOf(TODAY),out=[];for(let i=n-1;i>=0;i--){const m=addD(mon,-7*i);let t=0;const days=[],by=[];for(let j=0;j<7;j++){const dd=d[addD(m,j)]||{};const x=dd.t||0;t+=x;days.push(x);by.push(dd.by||{});}out.push({mon:m,t,days,by});}
   out.forEach((w,i)=>{const pr=out.slice(Math.max(0,i-3),i);if(pr.length>=3){const a=pr.reduce((x,y)=>x+y.t,0)/pr.length;w.band=[a*.8,a*1.2];}});return out;}
 function effortStatus(){const ws=effortWeeks(4),c=ws[3];if(!c.band)return null;const st=c.t>c.band[1]?"above":c.t<c.band[0]?"below":"in";return {c,st};}
