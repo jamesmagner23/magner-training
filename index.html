@@ -611,7 +611,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .rd-dots{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}.rd-dot{width:12px;height:12px;border-radius:3px;background:rgba(0,0,0,.1)}.rd-dot.on{background:#2A9D6F}
 .rr-sub{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-top:8px}
 @media(max-width:420px){.rr-grid{grid-template-columns:1fr}}
-.syncrow{display:flex;gap:8px;margin:-6px 0 14px;flex-wrap:wrap}
+.syncrow{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
 .syncb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line2);font-size:13px;font-weight:500;color:var(--ink)}
 .syncb span{font-size:14px;color:var(--ink2)}.syncb:disabled{opacity:.6}
 .rc{margin:0 0 14px;padding:0;overflow:hidden}
@@ -637,6 +637,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .wx-top{display:flex;align-items:center;gap:10px;margin-top:6px}.wx-top>b{font-size:40px;font-weight:600;letter-spacing:-.03em;line-height:1}.wx-top>span{font-size:12px;color:var(--ink3);line-height:1.2}.wx-best{margin-left:auto;text-align:right}.wx-best .k{display:block;font-size:12px;color:var(--ink3)}.wx-best b{display:block;font-size:17px;font-weight:600}.wx.hot .wx-top>b{color:var(--bad)}.wx.warm .wx-top>b{color:var(--warn)}
 .wrapm{grid-template-columns:repeat(2,minmax(0,1fr))!important}.wrapm .v.bad+.sub{color:var(--bad)}.wrapm .m .sub{font-size:12px;margin-top:2px}.wrapm .v small{font-size:13px;color:var(--ink3)}
 .vn{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--sunken);font-size:13px;line-height:1.45;color:var(--ink2)}.vn b{color:var(--ink);font-weight:600}.vn.up{background:var(--accentSoft)}.rr .vn{background:#fff}
+.today-hero{display:grid;gap:14px;margin-bottom:14px}.today-hero>section{margin:0}
 </style>
 
 </head>
@@ -911,15 +912,16 @@ function vToday(){
   const qd=qual.filter(x=>status(x)==="done").length;
   const next=w.days.find(x=>x.date>=TODAY&&["threshold","quality","marathon","race","long"].includes(x.kind)&&status(x)!=="done");
   const total=weekList().length-1;
-  let h=head("Week "+w.n+" of "+total+" · "+esc(w.phase),date===TODAY?"Today":fD(date,true),w.focus);
-  if(date===TODAY)h+='<div class="syncrow"><button type="button" class="syncb" data-syncnow="run"><span aria-hidden="true">↻</span> Just finished a session</button><button type="button" class="syncb" data-syncnow="sleep"><span aria-hidden="true">☾</span> Morning check</button></div>';
+  let h=head("Week "+w.n+" of "+total+" · "+esc(w.phase),date===TODAY?"Today":fD(date,true),"");
   let hero=sessionCard(d,w,date===TODAY?"Today":"Selected"), heroDate=null;
   if(date===TODAY&&!UI.sel&&(+d.km||d.kind==="cross")&&status(d)==="done"){
     const nx=Object.values(idx).map(x=>x.d).filter(x=>x.date>TODAY&&(+x.km||["cross","strength"].includes(x.kind))).sort((a,b)=>a.date.localeCompare(b.date))[0];
     heroDate=nx?nx.date:null;hero=doneCard(d)+(nx?sessionCard(nx,weekOf(nx.date),nx.date===addD(TODAY,1)?"Tomorrow":"Next up"):"");}
   let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
+  h+='<div class="today-hero">'+heroA+heroB+'</div>';
+  if(date===TODAY)h+='<div class="syncrow"><button type="button" class="syncb" data-syncnow="run"><span aria-hidden="true">↻</span> Just finished a session</button><button type="button" class="syncb" data-syncnow="sleep"><span aria-hidden="true">☾</span> Morning check</button></div>';
   if(date===TODAY)h+=recoveryCard()+heatCard()+wrapCard();
-  h+='<div class="cols two"><div class="stack">'+heroA;
+  h+='<div class="cols two"><div class="stack">';
    let nextCard="";if(next&&next.date!==d.date&&next.date!==heroDate)nextCard='<section class="card pad z-'+sessZone(next)+'" style="border-left:3px solid var(--zc)"><div class="eb acc">Next key session · '+fD(next.date,true)+'</div><h2>'+esc(next.title)+'</h2><div class="sub mono" style="margin-top:4px">'+next.km+' km</div><button class="btn ghost" style="margin-top:12px" data-day="'+next.date+'">View session</button></section>';
   const days7=w.days.length>7?w.days.slice(dayPos(w),dayPos(w)+7):w.days;
   {const dts=days7.map(x=>x.date); const {t}=weekTotals(dts); const tot=Object.values(t).reduce((q,s2)=>({n:q.n+s2.n,sec:q.sec+s2.sec,tss:q.tss+s2.tss}),{n:0,sec:0,tss:0}); const runWeek=P>0||A>0; const ft=lastFoot(dts);
@@ -930,7 +932,7 @@ function vToday(){
     (runWeek?'<div class="m"><div class="k">Key sessions</div><div class="v">'+qd+'<small>/ '+qual.length+'</small></div></div>':'')+
     '<div class="m"><div class="k">Elevation</div><div class="v">'+Math.round(dts.reduce((q,dd)=>q+Object.values(S.runs).filter(r=>r.date===dd&&isRun(r)).reduce((a,r)=>a+(+r.elev||+r.ascent||0),0),0))+'<small>m</small></div></div>'+
     '</div><button class="linkrow" type="button" data-wkopen="'+days7[0].date+'"><span>Week detail</span><span aria-hidden="true">›</span></button></section>';}
-  h+='</div><div class="stack">'+heroB;
+  h+='</div><div class="stack">';
    h+=nextCard;
   h+='<section><div class="days">'+days7.map(x=>dayRow(x)).join("")+'</div></section>';
   h+=paceCard(true);
