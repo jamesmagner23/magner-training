@@ -2912,7 +2912,7 @@ function gymPlanCard(){
     return '<div class="gp-r'+(k?' on':'')+'"><div class="gp-d"><b>'+(d===TODAY?"Today":DOW[pISO(d).getDay()])+'</b><span>'+pISO(d).getDate()+'</span></div><div class="gp-m"><span class="gp-run">'+runTxt+'</span>'+
       '<label class="gp-sel'+(k?' set':'')+(done?' done':'')+'"><select data-gymplan="'+d+'" aria-label="Gym on '+fD(d,true)+'"><option value="">'+(k?'No gym':'+ Add gym')+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]===k?' selected':'')+'>'+esc(o[1])+'</option>').join("")+(k&&!opts.some(o=>o[0]===k)?'<option value="'+esc(k)+'" selected>'+esc(gymName(k))+'</option>':'')+'</select><span>'+(k?(done?'✓ ':'')+esc(gymName(k)):'+ Add gym')+'</span></label></div></div>';}).join("");
   const n=days.filter(d=>gymFor(d)).length;
-  return '<section class="card pad gplan"><div class="ch"><div><div class="eb">Next 7 days</div><h2>Plan your gym</h2></div><span class="sub">'+n+' planned</span></div><div class="sub" style="margin-top:2px">Pick a session for a day. It shows on Today and you tick it off there.</div><div class="gp">'+rows+'</div></section>';
+  return '<div class="gpw"><section class="card pad gplan"><div class="ch"><div><div class="eb">Next 7 days · '+n+' planned</div><h2>Plan your gym</h2></div></div><div class="sub" style="margin-top:2px">Pick a session for a day. It shows on Today and you tick it off there.</div><div class="gp">'+rows+'</div></section></div>';
 }
 function gymTodayRow(date){
   const k=gymFor(date); if(!k)return "";
@@ -3093,6 +3093,7 @@ function render(){
   $("#raceChip").innerHTML=(S.settings&&S.settings.noRace)?'Maintenance':esc(RACE_NAME)+' <b>'+Math.max(0,dBetween(TODAY,RACE_DATE))+'d</b>';
   $("#fab").style.display=S.db?"":"none";
   if(UI.tab==="today")addCollapse($("#app"));
+  {const gw=document.querySelector("#app .gpw");if(gw)addCollapse(gw);}
   bind($("#app")); scrollTo(0,y);
 }
 function setTab(t){UI.tab=t;UI.sel=null;try{localStorage.setItem("mt-tab",t);}catch(e){}closeSheet();render();scrollTo(0,0);}
