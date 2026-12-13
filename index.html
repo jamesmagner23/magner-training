@@ -641,6 +641,11 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .wlegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 6px}.wl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}.wl i{width:9px;height:9px;border-radius:2px;display:inline-block}.wl b{color:var(--ink);font-weight:600}
 .wrapm .ws{font-size:12px;color:var(--ink3);margin-top:2px}.wrapm .ws.bad{color:var(--bad)}
 .ef-bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;align-items:end;margin-top:14px}.ef-b{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.ef-b i{display:block;width:70%;border-radius:6px 6px 3px 3px}.ef-p{font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums}.ef-b em{font-style:normal;font-size:11px;color:var(--ink3)}.ef-b.now .ef-p,.ef-b.now em{color:var(--ink);font-weight:600}
+.gp{margin-top:10px}.gp-r{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.gp-d{display:flex;flex-direction:column;align-items:center;line-height:1.1}.gp-d b{font-size:12px;font-weight:600}.gp-d span{font-size:18px;font-weight:600}
+.gp-m{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}.gp-run{font-size:12.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gp-sel{position:relative;flex:none}.gp-sel select{position:absolute;inset:0;opacity:0;font-size:16px;width:100%;cursor:pointer}.gp-sel span{display:inline-block;font-size:13px;font-weight:500;padding:7px 12px;border-radius:999px;border:1px dashed var(--line2);color:var(--ink2);white-space:nowrap}.gp-sel.set span{border:0;background:#5B6B7A;color:#fff}.gp-sel.done span{background:var(--good)}
+.gtoday{display:flex;align-items:center;gap:12px;padding:12px 14px}.gt-tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:#fff;color:#fff;font-size:15px;font-weight:700;flex:none;cursor:pointer;touch-action:manipulation}.gt-tick[aria-pressed=true]{background:var(--good);border-color:var(--good)}
+.gt-m{flex:1;min-width:0}.gt-m .eb{display:block}.gt-m b{font-weight:600;font-size:15px}.gtoday.done .gt-m b{color:var(--ink3);text-decoration:line-through}.gt-s{font-size:13px;color:var(--good);font-weight:600}.gt-go{padding:7px 14px}
 </style>
 
 </head>
@@ -921,7 +926,7 @@ function vToday(){
     const nx=Object.values(idx).map(x=>x.d).filter(x=>x.date>TODAY&&(+x.km||["cross","strength"].includes(x.kind))).sort((a,b)=>a.date.localeCompare(b.date))[0];
     heroDate=nx?nx.date:null;hero=doneCard(d)+(nx?sessionCard(nx,weekOf(nx.date),nx.date===addD(TODAY,1)?"Tomorrow":"Next up"):"");}
   let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
-  h+='<div class="today-hero">'+heroA+heroB+'</div>';
+  h+='<div class="today-hero">'+heroA+(date===TODAY?gymTodayRow(TODAY):'')+heroB+'</div>';
   if(date===TODAY)h+='<div class="syncrow"><button type="button" class="syncb" data-syncnow="run"><span aria-hidden="true">↻</span> Just finished a session</button><button type="button" class="syncb" data-syncnow="sleep"><span aria-hidden="true">☾</span> Morning check</button></div>';
   if(date===TODAY)h+=recoveryCard();
   h+='<div class="cols two"><div class="stack">';
@@ -2831,14 +2836,14 @@ function weeklyTonnage(n){const out=[];let m=monOf(TODAY);for(let i=n-1;i>=0;i--
 function vGym(){
   UI.gymP=UI.gymP||"month";
   const draft=gymDraft();
-  const it=dayIndex()[TODAY]; const plannedTpl=it?tplFromPlan(it.d):null;
+  const plannedTpl=gymFor(TODAY);
   let h=head("Strength","Gym","Log sets fast, see what each session hit, and track the trend. Your last numbers are filled in for you.");
   let startH='';
   startH+='<section class="dk pad gymstart">';
   if(draft)startH+='<div class="eb">In progress</div><h2>'+esc(draft.name)+'</h2><div class="lede">'+doneCount(draft)+' sets ticked · started '+(draft.start||"").slice(0,5)+'</div><button class="btn block" type="button" data-gymresume style="margin-top:12px">Resume session</button>';
   else{
-    startH+='<div class="eb">Start a session</div><h2>'+(plannedTpl?'Today: '+esc(TEMPLATES[plannedTpl].name):'Log a gym session')+'</h2><div class="lede">Tick each set as you go. Weights from last time are already in.</div>';
-    if(plannedTpl)startH+='<button class="btn block" type="button" data-gymtpl="'+plannedTpl+'" style="margin-top:12px">Start '+esc(TEMPLATES[plannedTpl].name)+'</button>';
+    startH+='<div class="eb">Start a session</div><h2>'+(plannedTpl?'Today: '+esc(gymName(plannedTpl)):'Log a gym session')+'</h2><div class="lede">Tick each set as you go. Weights from last time are already in.</div>';
+    if(plannedTpl)startH+='<button class="btn block" type="button" data-gymtpl="'+esc(plannedTpl)+'" style="margin-top:12px">Start '+esc(gymName(plannedTpl))+'</button>';
     const mine={};lifts().forEach(l=>{const n=(l.name||"").trim();if(n)mine[n.toLowerCase()]=l;});
     const mineL=Object.values(mine).sort((x,y)=>String(y.date+y.start).localeCompare(String(x.date+x.start)));
     const row=(attr,name,sub)=>'<button type="button" class="wrow" '+attr+'><span><b>'+esc(name)+'</b><span style="display:block">'+sub+'</span></span><span>›</span></button>';
@@ -2849,7 +2854,7 @@ function vGym(){
     startH+=row('data-gymtpl="blank"',"Empty session","Add exercises as you go")+'<div class="wlab">New workout</div><div class="wnew"><input id="wNewName" type="text" placeholder="Name it, e.g. Home KB circuit" aria-label="New workout name"><button class="btn" type="button" data-gymnew>Create</button></div></div></details>';}
   startH+='</section>';
   const ls=lifts();
-  if(!ls.length){h+=startH+'<section class="card pad" style="margin-top:14px"><div class="empty">Your first logged session shows here with the muscles it hit, the total weight lifted, and weekly, monthly and yearly totals.</div></section>';return h;}
+  if(!ls.length){h+=gymPlanCard()+startH+'<section class="card pad" style="margin-top:14px"><div class="empty">Your first logged session shows here with the muscles it hit, the total weight lifted, and weekly, monthly and yearly totals.</div></section>';return h;}
   const [a,b]=gymPeriod(UI.gymP), A=liftAgg(a,b), rr=runRate();
   const wk=weeklyTonnage(12), wmx=Math.max(1,...wk.map(x=>x.t));
   const totH='<div class="ch"><div><div class="eb">Total lifted</div><h2>'+(UI.gymP==="week"?"This week":UI.gymP==="month"?"Last 4 weeks":"This year")+'</h2></div><div class="seg" role="group" aria-label="Period">'+[["week","Week"],["month","4 weeks"],["year","Year"]].map(o=>'<button data-gymp="'+o[0]+'" aria-pressed="'+(UI.gymP===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+
@@ -2859,7 +2864,8 @@ function vGym(){
   UI.gymTab=UI.gymTab||"totals";
   const trH=gymTrends(ls);
   const fbH=gymFeedback();
-  h+='<section class="card pad gstats"><div class="seg gtabs-top" role="group" aria-label="View" style="margin-bottom:14px">'+[["totals","Totals"],["trends","Trends"],["feedback","Feedback"]].map(o=>'<button data-gymtab="'+o[0]+'" aria-pressed="'+(UI.gymTab===o[0])+'">'+o[1]+'</button>').join("")+'</div>'+
+  h+=gymPlanCard();
+  h+='<section class="card pad gstats" style="margin-top:14px"><div class="seg gtabs-top" role="group" aria-label="View" style="margin-bottom:14px">'+[["totals","Totals"],["trends","Trends"],["feedback","Feedback"]].map(o=>'<button data-gymtab="'+o[0]+'" aria-pressed="'+(UI.gymTab===o[0])+'">'+o[1]+'</button>').join("")+'</div>'+
     (UI.gymTab==="totals"?totH:UI.gymTab==="trends"?trH:fbH)+'</section>';
   h+='<div style="margin-top:14px">'+startH+'</div>';
   h+='<div class="cols two" style="margin-top:14px"><div class="stack">';
@@ -2880,6 +2886,34 @@ function vGym(){
   return h;
 }
 function bestLifts(){const b={};lifts().forEach(l=>(l.ex||[]).forEach(x=>{const e=EXI[x.id];if(!e||e.t!=="w")return;doneSets(x).forEach(st=>{const v=e1rm(st.w,st.r);if(v&&(!b[x.id]||v>b[x.id].e))b[x.id]={name:e.name,e:v,w:+st.w,r:+st.r,date:l.date};});}));return Object.values(b).sort((a,c)=>c.e-a.e);}
+/* ===================== Gym planner ===================== */
+function gymOptions(){const o=Object.keys(TEMPLATES).map(k=>[k,TEMPLATES[k].name]);const seen=new Set(o.map(x=>x[1].toLowerCase()));
+  lifts().slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(l=>{const n=(l.name||"").trim();if(n&&!seen.has(n.toLowerCase())){seen.add(n.toLowerCase());o.push(["copy:"+l.id,n]);}});return o;}
+function gymName(key){if(!key)return "";if(TEMPLATES[key])return TEMPLATES[key].name;if(key.startsWith("copy:")){const l=lifts().find(x=>x.id===key.slice(5));return l?l.name:"Gym session";}return key;}
+function gymFor(date){const it=dayIndex()[date];if(!it)return null;const d=it.d;if(d.gym==="none")return null;if(d.gym)return d.gym;return tplFromPlan(d);}
+function gymDoneOn(date){const lg=S.log[date]||{};return !!lg.gymDone||lifts().some(l=>l.date===date)||Object.values(S.runs).some(r=>r.date===date&&sportKind(r)==="gym");}
+async function setGym(date,key){const A=weekDocOf(date);if(!A){toast("No plan for that day.");return;}const w=JSON.parse(JSON.stringify(A.w));w.days[A.i].gym=key||"none";const prev=A.w;S.weeks[A.id]=w;render();
+  try{await S.db.collection("weeks").doc(A.id).set(w);toast(key?gymName(key)+" on "+fD(date,true):"Gym cleared for "+fD(date,true));}catch(e){S.weeks[A.id]=prev;render();toast("Couldn't save. Try again.");}}
+function gymPlanCard(){
+  const opts=gymOptions(), days=[];for(let i=0;i<7;i++)days.push(addD(TODAY,i));
+  const rows=days.map(d=>{const it=dayIndex()[d];if(!it)return "";const k=gymFor(d),done=gymDoneOn(d),run=it.d;
+    const runTxt=+run.km?esc(run.title||"")+' · '+(+run.km)+' km':(run.kind==="rest"?"Rest day":esc(run.title||""));
+    return '<div class="gp-r'+(k?' on':'')+'"><div class="gp-d"><b>'+(d===TODAY?"Today":DOW[pISO(d).getDay()])+'</b><span>'+pISO(d).getDate()+'</span></div><div class="gp-m"><span class="gp-run">'+runTxt+'</span>'+
+      '<label class="gp-sel'+(k?' set':'')+(done?' done':'')+'"><select data-gymplan="'+d+'" aria-label="Gym on '+fD(d,true)+'"><option value="">'+(k?'No gym':'+ Add gym')+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]===k?' selected':'')+'>'+esc(o[1])+'</option>').join("")+(k&&!opts.some(o=>o[0]===k)?'<option value="'+esc(k)+'" selected>'+esc(gymName(k))+'</option>':'')+'</select><span>'+(k?(done?'✓ ':'')+esc(gymName(k)):'+ Add gym')+'</span></label></div></div>';}).join("");
+  const n=days.filter(d=>gymFor(d)).length;
+  return '<section class="card pad gplan"><div class="ch"><div><div class="eb">Next 7 days</div><h2>Plan your gym</h2></div><span class="sub">'+n+' planned</span></div><div class="sub" style="margin-top:2px">Pick a session for a day. It shows on Today and you tick it off there.</div><div class="gp">'+rows+'</div></section>';
+}
+function gymTodayRow(date){
+  const k=gymFor(date); if(!k)return "";
+  const done=gymDoneOn(date), draft=gymDraft();
+  return '<section class="card gtoday'+(done?' done':'')+'"><button type="button" class="gt-tick" data-gymtick="'+date+'" aria-pressed="'+done+'" aria-label="Mark gym done">'+(done?'✓':'')+'</button><div class="gt-m"><span class="eb">Gym</span><b>'+esc(gymName(k))+'</b></div>'+
+    (done?'<span class="gt-s">Done</span>':'<button type="button" class="btn ghost gt-go" '+(draft?'data-gymresume':'data-gymtpl="'+esc(k)+'"')+'>'+(draft?'Resume':'Start')+'</button>')+'</section>';
+}
+document.addEventListener("change",e=>{const sl=e.target.closest&&e.target.closest("[data-gymplan]");if(sl)setGym(sl.dataset.gymplan,sl.value);});
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-gymtick]");if(!b)return;e.preventDefault();
+  const d=b.dataset.gymtick,cur=S.log[d]||{},hasLift=lifts().some(l=>l.date===d);if(hasLift&&cur.gymDone!==false&&gymDoneOn(d)&&!cur.gymDone){toast("Already logged in the Gym tab.");return;}
+  const doc={...cur,date:d,gymDone:!cur.gymDone};S.log[d]=doc;render();try{await S.db.doc("log/"+d).set(doc);}catch(err){toast("Couldn't save");}});
+
 function tplFromPlan(d){const t=(d.extra||"")+" "+(d.title||"");if(/Strength \(return\)|Strength \(light\)/i.test(t)||d.kind==="strength")return "R";if(/^Strength A|Strength A \(/.test(d.extra||"")||/Strength A/.test(d.title||""))return "A";if(/Strength B/.test(t))return "B";if(/maintenance/i.test(t))return "M";return null;}
 function liftsOn(date){return lifts().filter(l=>l.date===date);}
 function doneCount(L){return (L.ex||[]).reduce((a,x)=>a+(x.sets||[]).filter(s=>s.done).length,0);}
@@ -3033,7 +3067,7 @@ const TABS=[["today","Today"],["plan","Plan"],["fitness","Performance"],["gym","
 /* Collapsible cards (Today) */
 function cKey(sec){const h2=sec.querySelector("h2"),eb=sec.querySelector(".eb");let k=eb?eb.textContent.split("·")[0].trim():"";if(!k||/\d/.test(k))k=h2?h2.textContent.trim():k;return UI.tab+":"+k;}
 function cGet(){try{return JSON.parse(localStorage.getItem("mt-mini")||"{}");}catch(e){return {};}}
-function addCollapse(root){const st=cGet();root.querySelectorAll("section.card,section.dk").forEach(sec=>{if(sec.querySelector(":scope>.ctog"))return;const k=cKey(sec);sec.classList.add("hastog");if(st[k])sec.classList.add("mini");
+function addCollapse(root){const st=cGet();root.querySelectorAll("section.card,section.dk").forEach(sec=>{if(sec.classList.contains("gtoday")||sec.querySelector(":scope>.ctog"))return;const k=cKey(sec);sec.classList.add("hastog");if(st[k])sec.classList.add("mini");
   const b=document.createElement("button");b.type="button";b.className="ctog";b.setAttribute("aria-label",st[k]?"Expand":"Minimise");b.setAttribute("aria-expanded",String(!st[k]));
   b.onclick=e=>{e.stopPropagation();const m=sec.classList.toggle("mini");const s2=cGet();if(m)s2[k]=1;else delete s2[k];try{localStorage.setItem("mt-mini",JSON.stringify(s2));}catch(_){}b.setAttribute("aria-expanded",String(!m));b.setAttribute("aria-label",m?"Expand":"Minimise");};
   sec.prepend(b);});}
