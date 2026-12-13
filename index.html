@@ -638,6 +638,8 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .wrapm{grid-template-columns:repeat(2,minmax(0,1fr))!important}.wrapm .v.bad+.sub{color:var(--bad)}.wrapm .m .sub{font-size:12px;margin-top:2px}.wrapm .v small{font-size:13px;color:var(--ink3)}
 .vn{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--sunken);font-size:13px;line-height:1.45;color:var(--ink2)}.vn b{color:var(--ink);font-weight:600}.vn.up{background:var(--accentSoft)}.rr .vn{background:#fff}
 .today-hero{display:grid;gap:14px;margin-bottom:14px}.today-hero>section{margin:0}
+.wlegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 6px}.wl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}.wl i{width:9px;height:9px;border-radius:2px;display:inline-block}.wl b{color:var(--ink);font-weight:600}
+.wrapm .ws{font-size:12px;color:var(--ink3);margin-top:2px}.wrapm .ws.bad{color:var(--bad)}
 </style>
 
 </head>
@@ -920,18 +922,11 @@ function vToday(){
   let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
   h+='<div class="today-hero">'+heroA+heroB+'</div>';
   if(date===TODAY)h+='<div class="syncrow"><button type="button" class="syncb" data-syncnow="run"><span aria-hidden="true">↻</span> Just finished a session</button><button type="button" class="syncb" data-syncnow="sleep"><span aria-hidden="true">☾</span> Morning check</button></div>';
-  if(date===TODAY)h+=recoveryCard()+heatCard()+wrapCard();
+  if(date===TODAY)h+=recoveryCard();
   h+='<div class="cols two"><div class="stack">';
    let nextCard="";if(next&&next.date!==d.date&&next.date!==heroDate)nextCard='<section class="card pad z-'+sessZone(next)+'" style="border-left:3px solid var(--zc)"><div class="eb acc">Next key session · '+fD(next.date,true)+'</div><h2>'+esc(next.title)+'</h2><div class="sub mono" style="margin-top:4px">'+next.km+' km</div><button class="btn ghost" style="margin-top:12px" data-day="'+next.date+'">View session</button></section>';
   const days7=w.days.length>7?w.days.slice(dayPos(w),dayPos(w)+7):w.days;
-  {const dts=days7.map(x=>x.date); const {t}=weekTotals(dts); const tot=Object.values(t).reduce((q,s2)=>({n:q.n+s2.n,sec:q.sec+s2.sec,tss:q.tss+s2.tss}),{n:0,sec:0,tss:0}); const runWeek=P>0||A>0; const ft=lastFoot(dts);
-  h+='<section class="card pad wkcard"><div class="ch"><div><div class="eb">'+fD(days7[0].date)+' to '+fD(days7[days7.length-1].date)+'</div><h2>This week</h2></div><div class="wk-big">'+(runWeek?A.toFixed(1)+'<span class="sub"> / '+Math.round(P)+' km</span>':fHM(tot.sec)+'<span class="sub"> trained</span>')+'</div></div>'+
-    weekMinChart(dts,"wkday")+weekChips(dts)+
-    '<div class="wk-read">'+esc(weekRead(dts))+'</div>'+
-    '<div class="metrics"><div class="m"><div class="k">Sessions</div><div class="v">'+tot.n+'</div></div><div class="m"><div class="k">Load</div><div class="v">'+Math.round(tot.tss)+'<small>TSS</small></div></div>'+
-    (runWeek?'<div class="m"><div class="k">Key sessions</div><div class="v">'+qd+'<small>/ '+qual.length+'</small></div></div>':'')+
-    '<div class="m"><div class="k">Elevation</div><div class="v">'+Math.round(dts.reduce((q,dd)=>q+Object.values(S.runs).filter(r=>r.date===dd&&isRun(r)).reduce((a,r)=>a+(+r.elev||+r.ascent||0),0),0))+'<small>m</small></div></div>'+
-    '</div><button class="linkrow" type="button" data-wkopen="'+days7[0].date+'"><span>Week detail</span><span aria-hidden="true">›</span></button></section>';}
+  h+=weekCard(days7,w,qual,qd,P,A);
   h+='</div><div class="stack">';
    h+=nextCard;
   h+='<section><div class="days">'+days7.map(x=>dayRow(x)).join("")+'</div></section>';
@@ -1018,6 +1013,48 @@ function wrapCard(){
     cell("Long run",lr.toFixed(1)+'<small> km</small>',"")+cell("Gym",gym+'<small> / 2</small>',gym<2?'Short on strength':'',gym<2?'bad':'')+
     cell("Sleep",sh?Math.floor(sh/60)+'h '+String(Math.round(sh%60)).padStart(2,"0"):'·','nightly average')+cell("Sore",ngs.length?esc(ngs.join(", ")):'Nothing','2/10 or more',ngs.length?'bad':'')+
     '</div></section>';
+}
+
+/* ===================== This week (merged with week wrap) ===================== */
+const ZN={rec:"Recovery",st:"Easy and long",mp:"Marathon pace",lt2:"Threshold",vo2:"VO2",sp:"Speed",race:"Race",x:"Other"};
+function weekCard(days7,w,qual,qd,P,A){
+  const idx=dayIndex(), dts=days7.map(x=>x.date), mon=dts[0], end=dts[dts.length-1], over=TODAY>=end;
+  const W=330,H=150,T=18,B=24,bw=W/7;
+  const data=dts.map(d=>{const pl=idx[d]?idx[d].d:null;const runs=Object.values(S.runs).filter(r=>r.date===d&&isRun(r));const km=runs.reduce((a,r)=>a+(+r.km||0),0);
+    const other=Object.values(S.runs).filter(r=>r.date===d&&!isRun(r)).reduce((a,r)=>a+(+r.sec||0)/60,0);
+    let z=pl?sessZone(pl):"st"; if(km&&(z==="x"||!pl||!(+pl.km)))z="st"; return {d,pl,km,z,other,pkm:pl?+pl.km||0:0};});
+  const max=Math.max(12,...data.map(x=>Math.max(x.km,x.pkm)))*1.15, y=v=>T+(H-T-B)*(1-v/max);
+  let g='';const zk={};
+  data.forEach((x,i)=>{const bx=i*bw+7,w2=bw-14;
+    if(x.pkm&&!x.km&&(x.d>=TODAY||true))g+='<rect x="'+bx+'" y="'+y(x.pkm)+'" width="'+w2+'" height="'+(y(0)-y(x.pkm))+'" rx="4" fill="none" stroke="var(--line2)" stroke-dasharray="3 3"/>';
+    if(x.km){zk[x.z]=(zk[x.z]||0)+x.km;g+='<rect x="'+bx+'" y="'+y(x.km)+'" width="'+w2+'" height="'+(y(0)-y(x.km))+'" rx="4" fill="var(--z-'+(x.z==="race"?"mp":x.z)+')"/><text x="'+(bx+w2/2)+'" y="'+(y(x.km)-5)+'" text-anchor="middle">'+(x.km>=10?Math.round(x.km):x.km.toFixed(1))+'</text>';}
+    else g+='<rect x="'+bx+'" y="'+(y(0)-2)+'" width="'+w2+'" height="2" rx="1" fill="var(--line2)"/>';
+    if(x.other)g+='<circle cx="'+(bx+w2/2)+'" cy="'+(H-B+7)+'" r="3" fill="var(--ink)"/>';
+    g+='<text x="'+(bx+w2/2)+'" y="'+(H-4)+'" text-anchor="middle" style="'+(x.d===TODAY?"fill:var(--accent);font-weight:600":"")+'">'+DOW[pISO(x.d).getDay()].slice(0,1)+'</text>';
+    g+='<rect data-wkday="'+x.d+'" x="'+(i*bw)+'" y="0" width="'+bw+'" height="'+H+'" fill="transparent" style="cursor:pointer"/>';});
+  const legend=Object.keys(ZN).filter(k=>zk[k]).map(k=>'<span class="wl"><i style="background:var(--z-'+(k==="race"?"mp":k)+')"></i>'+ZN[k]+' <b>'+Math.round(zk[k])+'</b></span>').join("");
+  // stats
+  let sec=0,el=0,lr=0,gym=0;Object.values(S.runs).forEach(r=>{if(r.date<mon||r.date>end)return;const k=sportKind(r);if(k==="run"){sec+=+r.sec||0;el+=+r.elev||0;lr=Math.max(lr,+r.km||0);}else if(k==="gym")gym++;});
+  const easy=days7.filter(x=>x.kind==="easy"||x.kind==="recovery"), em=easy.filter(x=>x.date<TODAY&&status(x)!=="done").length;
+  const e=effortWeeks(4).find(x=>x.mon===mon), est=e&&e.band?(e.t>e.band[1]?"above your range":e.t<e.band[0]?"below your range":"in your range"):"";
+  const sl=Object.values(S.sleep||{}).filter(x=>x.date>=addD(mon,1)&&x.date<=addD(end,1)&&+x.asleep>0), sh=sl.length?sl.reduce((a,x)=>a+ +x.asleep,0)/sl.length:0;
+  const ng={};Object.keys(S.log).filter(d=>d>=mon&&d<=end).forEach(d=>(S.log[d].niggles||[]).forEach(n=>{const k=nigKey(n);ng[k]=Math.max(ng[k]||0,+n.score||0);}));
+  const ngs=Object.entries(ng).filter(x=>x[1]>=2).map(x=>x[0].split(" · ")[0]+" "+x[1]);
+  const hm=s2=>Math.floor(s2/3600)+'h '+String(Math.round(s2%3600/60)).padStart(2,"0");
+  const cell=(k,v,sub,bad)=>'<div class="m"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="ws'+(bad?' bad':'')+'">'+sub+'</div>':'')+'</div>';
+  const title=over?(A>=P*.9?"Week stacked.":"Short of the plan."):"This week";
+  return '<section class="card pad wkcard"><div class="ch"><div><div class="eb">'+fD(mon)+' to '+fD(end)+'</div><h2>'+title+'</h2></div><div class="wk-big">'+A.toFixed(1)+'<span class="sub"> / '+Math.round(P)+' km</span></div></div>'+
+    '<svg class="bars" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Run km by day, coloured by session type. Dashed is planned.">'+g+'</svg>'+
+    (legend?'<div class="wlegend">'+legend+(gym?'<span class="wl"><i style="background:var(--ink);border-radius:50%"></i>Gym <b>'+gym+'</b></span>':'')+'</div>':'')+
+    '<div class="metrics wrapm">'+
+      cell("Key sessions",qd+'<small> / '+qual.length+'</small>',em?em+' easy run'+(em>1?'s':'')+' missed':(easy.length?'Easy days done':''),em>0)+
+      cell("Gym",gym+'<small> / 2</small>',gym<2?(over?'Short on strength':(2-gym)+' to go'):'Done',gym<2&&over)+
+      cell("Long run",lr?lr.toFixed(1)+'<small> km</small>':'·','')+
+      cell("Effort",(e?Math.round(e.t):0)+'<small> TSS</small>',est,est==="above your range")+
+      cell("Time running",hm(sec),Math.round(el)+' m climbed')+
+      cell("Sleep",sh?Math.floor(sh/60)+'h '+String(Math.round(sh%60)).padStart(2,"0"):'·','nightly average')+
+      (ngs.length?cell("Sore",esc(ngs.join(", ")),'2/10 or more',true):'')+
+    '</div><button class="linkrow" type="button" data-wkopen="'+mon+'"><span>Week detail</span><span aria-hidden="true">›</span></button></section>';
 }
 
 /* ===================== Performance: weekly volume + effort ===================== */
