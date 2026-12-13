@@ -628,7 +628,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pf-stats .k{display:block;font-size:12px;color:var(--ink3)}.pf-stats b{font-size:24px;font-weight:600;letter-spacing:-.02em}.pf-stats small{font-size:13px;font-weight:500;color:var(--ink3)}
 .pf-chart text{font-size:10px;fill:var(--ink3)}.pf-eff{display:flex;align-items:baseline;gap:10px;margin-top:6px}.pf-eff b{font-size:40px;font-weight:600;letter-spacing:-.03em;line-height:1}
 .pf-tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--sunken);color:var(--ink2)}.pf-tag.above{background:rgba(229,72,77,.1);color:var(--bad)}.pf-tag.in{background:rgba(42,157,111,.1);color:var(--good)}.pf-tag.below{background:var(--accentSoft);color:var(--accent)}
-.pf-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:74px;margin-top:12px}.pf-days span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.pf-days i{display:block;width:60%;border-radius:4px;background:var(--ink)}.pf-days em{font-style:normal;font-size:11px;color:var(--ink3)}.pf-days .td em{color:var(--ink);font-weight:600}
+.pf-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:74px;margin-top:12px}.pf-days span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.pf-days .stk{display:flex;flex-direction:column;justify-content:flex-end;width:60%;gap:2px}.pf-days i{display:block;width:100%;border-radius:4px;background:var(--ink)}.pf-days em{font-style:normal;font-size:11px;color:var(--ink3)}.pf-days .td em{color:var(--ink);font-weight:600}
 .bt{margin-top:10px}.bt-r{display:grid;grid-template-columns:1fr 110px 72px;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.bt-r b{display:block;font-weight:500;font-size:14px}.bt-r .sub{font-size:12px}.bt-r .sp{width:110px;height:32px}.bt-v{text-align:right;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}.bt-v.up{color:var(--good)}.bt-v.dn{color:var(--bad)}
 .bl-row{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.bl-row b{display:block;font-weight:600;margin-top:2px}.bl-row .sub{display:block;margin-top:2px}.bl-row .r{font-size:22px;color:var(--ink3)}
 .rc-top{flex-wrap:wrap}.rc-feel{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;margin-top:2px;border-top:1px solid var(--line);flex-wrap:wrap}.rc-feel .k{font-size:13px;color:var(--ink2)}.rc-fb{display:flex;gap:4px}.rc-fb button{font:inherit;font-size:12.5px;padding:6px 9px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink2);cursor:pointer;touch-action:manipulation}.rc-fb button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -640,6 +640,7 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .today-hero{display:grid;gap:14px;margin-bottom:14px}.today-hero>section{margin:0}
 .wlegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 6px}.wl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}.wl i{width:9px;height:9px;border-radius:2px;display:inline-block}.wl b{color:var(--ink);font-weight:600}
 .wrapm .ws{font-size:12px;color:var(--ink3);margin-top:2px}.wrapm .ws.bad{color:var(--bad)}
+.ef-bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;align-items:end;margin-top:14px}.ef-b{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.ef-b i{display:block;width:70%;border-radius:6px 6px 3px 3px}.ef-p{font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums}.ef-b em{font-style:normal;font-size:11px;color:var(--ink3)}.ef-b.now .ef-p,.ef-b.now em{color:var(--ink);font-weight:600}
 </style>
 
 </head>
@@ -961,11 +962,7 @@ function vFitness(){
   h+=paceCard(false);
   h+='<div class="cols two"><div class="stack">';
   h+='<section class="card pad"><div class="ch"><div><div class="eb">01 · What you are doing</div><h2>Current recipe</h2><div class="sub">Minutes per week in each zone, lap by lap, so reps count as reps</div></div><div class="seg" role="group" aria-label="Range">'+[1,4,8].map(n=>'<button data-recipe="'+n+'" aria-pressed="'+(UI.recipe===n)+'">'+n+'W</button>').join("")+'</div></div>'+recipe(UI.recipe)+'</section>';
-  // pace at comparable effort
-  const L=+S.settings.lthr||0; const band=L?[Math.round(L*.81),Math.round(L*.89)]:[140,155];
-  const ptsRaw=Object.values(S.runs).filter(r=>isRun(r)&&r.avgHr&&r.avgHr>=band[0]&&r.avgHr<=band[1]&&r.km>=5).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>({x:r.date,y:r.sec/r.km})).reduce((acc,p)=>{const k=p.x.slice(0,7);(acc[k]=acc[k]||[]).push(p.y);return acc;},{});
-  const pts=Object.keys(ptsRaw).sort().map(k=>{const v=ptsRaw[k].sort((m,n)=>m-n);return {x:k+"-15",y:v[Math.floor(v.length/2)]};});
-  h+='<section class="card pad"><div class="eb">02 · Aerobic efficiency</div><h2>Pace at comparable effort</h2><div class="sub">Runs at '+band[0]+' to '+band[1]+' bpm · higher is faster · one point per month, your typical run'+(L?'':' · set your threshold HR for a personal band')+'</div>'+lineChart(pts,{label:"Pace at comparable heart rate",empty:"Needs runs with heart rate. Import from Garmin or Strava and this fills in."})+'</section>';
+  h+=effCard();
   h+='</div><div class="stack">';
   // threshold movement
   const hist=(S.settings.history||[]).concat([{date:TODAY,vdot:v}]).filter((x,i,a)=>a.findIndex(y=>y.date===x.date)===i).sort((a,b)=>a.date.localeCompare(b.date));
@@ -1065,11 +1062,12 @@ function areaChart(vals,labels,opts){
   const X=i=>L+(W-L-R)*(n<2?.5:i/(n-1)),Y=v=>T+(H-T-B)*(1-v/top);
   let g='';[0,top/2,top].forEach(v=>g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(W-R+6)+'" y="'+(Y(v)+3)+'">'+Math.round(v)+(opts.unit||'')+'</text>');
   if(opts.band){const up=opts.band.map((b,i)=>b?X(i).toFixed(1)+','+Y(b[1]).toFixed(1):null).filter(Boolean),dn=opts.band.map((b,i)=>b?X(i).toFixed(1)+','+Y(b[0]).toFixed(1):null).filter(Boolean).reverse();
-    if(up.length>1)g+='<polygon points="'+up.concat(dn).join(' ')+'" fill="var(--sunken)" stroke="none"/>';}
+    if(up.length>1)g+='<polygon points="'+up.concat(dn).join(' ')+'" fill="'+(opts.bandCol||'var(--sunken)')+'" stroke="none"/>';}
   const pts=vals.map((v,i)=>[X(i),Y(v.v)]);
   if(opts.fill)g+='<path d="M'+X(0)+','+Y(0)+' L'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')+' L'+X(n-1)+','+Y(0)+'Z" fill="var(--accentSoft)"/>';
   if(opts.line)g+='<path d="M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>';
-  pts.forEach((p,i)=>{const last=i===n-1;g+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(last?4.5:3)+'" fill="'+(last?(opts.lastCol||'var(--accent)'):'#fff')+'" stroke="'+(last?'#fff':(opts.dotCol||'var(--accent)'))+'" stroke-width="'+(last?2:1.6)+'"/>';});
+  if(opts.join)g+='<path d="M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')+'" fill="none" stroke="var(--line2)" stroke-width="1.5"/>';
+  pts.forEach((p,i)=>{const last=i===n-1,col=opts.dotFn?opts.dotFn(i):null;g+=col?'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(last?5.5:4)+'" fill="'+col+'" stroke="#fff" stroke-width="'+(last?2:1.5)+'"/>':'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(last?4.5:3)+'" fill="'+(last?(opts.lastCol||'var(--accent)'):'#fff')+'" stroke="'+(last?'#fff':(opts.dotCol||'var(--accent)'))+'" stroke-width="'+(last?2:1.6)+'"/>';});
   labels.forEach((t,i)=>{if(t)g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+t+'</text>';});
   return '<svg class="bars pf-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opts.aria||'')+'">'+g+'</svg>';
 }
@@ -1082,7 +1080,7 @@ function weekVolCard(){
     '<div class="sub" style="margin:10px 0 4px">Past 12 weeks · your last 4 weeks averaged '+Math.round(avg)+' km</div>'+
     areaChart(ws.map(w=>({v:w.km})),wkLabels(ws.map(w=>w.mon)),{fill:1,line:1,unit:' km',step:20,min:40,aria:'Weekly running km, last 12 weeks'})+'</section>';
 }
-function effortWeeks(n){const d=dailyLoad(),mon=monOf(TODAY),out=[];for(let i=n-1;i>=0;i--){const m=addD(mon,-7*i);let t=0;const days=[];for(let j=0;j<7;j++){const x=(d[addD(m,j)]||{}).t||0;t+=x;days.push(x);}out.push({mon:m,t,days});}
+function effortWeeks(n){const d=dailyLoad(),mon=monOf(TODAY),out=[];for(let i=n-1;i>=0;i--){const m=addD(mon,-7*i);let t=0;const days=[],by=[];for(let j=0;j<7;j++){const dd=d[addD(m,j)]||{};const x=dd.t||0;t+=x;days.push(x);by.push(dd.by||{});}out.push({mon:m,t,days,by});}
   out.forEach((w,i)=>{const pr=out.slice(Math.max(0,i-3),i);if(pr.length>=3){const a=pr.reduce((x,y)=>x+y.t,0)/pr.length;w.band=[a*.8,a*1.2];}});return out;}
 function effortStatus(){const ws=effortWeeks(4),c=ws[3];if(!c.band)return null;const st=c.t>c.band[1]?"above":c.t<c.band[0]?"below":"in";return {c,st};}
 function recentNiggles(days){const since=addD(TODAY,-days),out=[];Object.keys(S.log).filter(d=>d>=since).forEach(d=>(S.log[d].niggles||[]).forEach(n=>{if(+n.score>=3)out.push(nigKey(n).split(" · ")[0].toLowerCase());}));return [...new Set(out)];}
@@ -1094,9 +1092,14 @@ function effortCard(){
   const dmax=Math.max(30,...c.days),dl=["M","T","W","T","F","S","S"],td=dBetween(c.mon,TODAY);
   return '<section class="card pad pf"><div class="eb">Weekly effort · '+fD(c.mon)+' to '+fD(addD(c.mon,6))+'</div><div class="pf-eff"><b>'+Math.round(c.t)+'</b><span class="pf-tag '+st+'">'+(st==="above"?"Above your range":st==="below"?"Below your range":st==="in"?"In your range":"Building a range")+'</span></div>'+
     '<div class="sub" style="margin-top:6px">'+msg+'</div>'+
-    '<div class="pf-days">'+c.days.map((v,i)=>'<span class="'+(i===td?'td':'')+'"><i style="height:'+(v?Math.max(4,v/dmax*54):2)+'px"></i><em>'+dl[i]+'</em></span>').join("")+'</div>'+
-    '<div class="sub" style="margin:10px 0 4px">Past 12 weeks · grey band is your normal range, from the 3 weeks before</div>'+
-    areaChart(ws.map(w=>({v:w.t})),wkLabels(ws.map(w=>w.mon)),{band:ws.map(w=>w.band||null),unit:'',step:100,min:200,lastCol:st==="above"?'var(--bad)':'var(--accent)',dotCol:'var(--ink2)',aria:'Weekly effort against your range'})+
+    '<div class="pf-days">'+c.days.map((v,i)=>{const b=c.by[i]||{},dd=addD(c.mon,i),pl=(dayIndex()[dd]||{}).d,rz=pl&&+pl.km?sessZone(pl):"st",run=b.run||0,oth=v-run;
+      const seg=(x,col)=>x>0?'<i style="height:'+Math.max(3,x/dmax*54)+'px;background:'+col+'"></i>':'';
+      return '<span class="'+(i===td?'td':'')+'"><span class="stk">'+(v?seg(oth,'#5B6B7A')+seg(run,'var(--z-'+(rz==="race"?"mp":rz==="x"?"st":rz)+')'):'<i style="height:2px;background:var(--line2)"></i>')+'</span><em>'+dl[i]+'</em></span>';}).join("")+'</div>'+
+    '<div class="wlegend" style="margin-top:8px">'+(()=>{const zs={};c.days.forEach((v,i)=>{const b=c.by[i]||{};if(!b.run)return;const pl=(dayIndex()[addD(c.mon,i)]||{}).d;let z=pl&&+pl.km?sessZone(pl):"st";if(z==="x")z="st";zs[z]=(zs[z]||0)+b.run;});
+      const oth=c.days.reduce((a,v,i)=>a+v-((c.by[i]||{}).run||0),0);
+      return Object.keys(ZN).filter(k=>zs[k]).map(k=>'<span class="wl"><i style="background:var(--z-'+(k==="race"?"mp":k)+')"></i>'+ZN[k]+' <b>'+Math.round(zs[k])+'</b></span>').join("")+(oth>1?'<span class="wl"><i style="background:#5B6B7A"></i>Gym and other <b>'+Math.round(oth)+'</b></span>':'');})()+'</div>'+
+    '<div class="sub" style="margin:10px 0 4px">Past 12 weeks · green band is your normal range · green dot in range, red above, blue below</div>'+
+    areaChart(ws.map(w=>({v:w.t})),wkLabels(ws.map(w=>w.mon)),{band:ws.map(w=>w.band||null),bandCol:'rgba(42,157,111,.14)',join:1,dotFn:i=>{const w=ws[i];if(!w.band)return 'var(--ink3)';return w.t>w.band[1]?'var(--bad)':w.t<w.band[0]?'var(--accent)':'var(--good)';},unit:'',step:100,min:200,aria:'Weekly effort against your range'})+
     '<div class="sub" style="margin-top:6px">Effort is training stress from every session, runs and gym, scored from time and heart rate.</div></section>';
 }
 
@@ -2055,6 +2058,22 @@ function vdotNext(){
   if(!items.length)return "";
   const need=Math.max(1,2-runsWithPlan(addD(TODAY,-13),TODAY).filter(x=>x.a.t.type==="work"&&x.a.score>=2).length);
   return '<div class="vn">'+ah+' of your last '+items.length+' key sessions came in ahead of target'+(bad?', '+bad+' missed':'')+'. '+(bad?'Land the next ones cleanly and':need+' more ahead in the next two weeks and')+' paces step up to VDOT '+(v+1)+', which predicts <b>'+fClock(predict(v+1,42195))+'</b>.</div>';
+}
+
+function effCard(){
+  const L=+S.settings.lthr||167, ref=Math.round(L*.85), band=[Math.round(L*.78),Math.round(L*.91)];
+  const by={};Object.values(S.runs).filter(r=>isRun(r)&&r.avgHr&&r.avgHr>=band[0]&&r.avgHr<=band[1]&&r.km>=5&&r.sec>0).forEach(r=>{const k=r.date.slice(0,7);(by[k]=by[k]||[]).push((r.sec/r.km)*(r.avgHr/ref));});
+  const ks=Object.keys(by).sort().slice(-8).filter(k=>by[k].length>=2); if(ks.length<2)return '<section class="card pad"><div class="eb">Aerobic efficiency</div><h2>Is the engine getting stronger?</h2><div class="empty">Needs a few easy runs with heart rate each month.</div></section>';
+  const med=a=>{const v=a.slice().sort((x,y)=>x-y);return v[Math.floor(v.length/2)];};
+  const M=ks.map(k=>({k,p:med(by[k]),n:by[k].length})), now=M[M.length-1], first=M[0], best=Math.min(...M.map(m=>m.p)), d=Math.round(first.p-now.p);
+  const fast=Math.min(...M.map(m=>m.p))-10, slow=Math.max(...M.map(m=>m.p))+10, H=110;
+  const bars=M.map((m,i)=>{const h=Math.round(18+(slow-m.p)/(slow-fast)*(H-18)),last=i===M.length-1,better=m.p<first.p-2;
+    return '<div class="ef-b'+(last?' now':'')+'"><span class="ef-p">'+fP(m.p)+'</span><i style="height:'+h+'px;background:'+(last?'var(--good)':better?'rgba(42,157,111,.45)':'#D5D9DE')+'"></i><em>'+MON[+m.k.slice(5)-1]+'</em></div>';}).join("");
+  const head=d>=3?'<b class="up">'+d+' s/km quicker</b> than '+MON[+first.k.slice(5)-1]+' at the same heart rate. The engine is growing.':d<=-3?'<b class="miss">'+(-d)+' s/km slower</b> than '+MON[+first.k.slice(5)-1]+' at the same heart rate. Often heat, fatigue or a break; watch it.':'About the same as '+MON[+first.k.slice(5)-1]+'. Holding steady.';
+  return '<section class="card pad"><div class="eb">Aerobic efficiency</div><h2>Is the engine getting stronger?</h2>'+
+    '<div class="pf-eff" style="margin-top:8px"><b>'+fP(now.p)+'</b><span class="sub">/km at '+ref+' bpm this month</span></div><div class="sub" style="margin-top:6px">'+head+'</div>'+
+    '<div class="ef-bars" style="height:'+(H+40)+'px">'+bars+'</div>'+
+    '<div class="sub" style="margin-top:8px">Your typical easy run each month, with pace adjusted to the same heart rate ('+ref+' bpm). Taller bar = faster for the same effort. That is fitness you can\'t fake.</div></section>';
 }
 
 function readyCard(){
