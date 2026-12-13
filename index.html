@@ -899,7 +899,8 @@ function sessionCard(d,w,label){
     '<div class="sess-t">'+esc(d.title)+'</div>'+
     '<div class="sess-m">'+(d.km?d.km+' km':'No running')+(zone&&d.km?' · '+esc(zone.txt)+(zone.hr?' · '+esc(zone.hr):''):'')+(w?' · W'+w.n+' '+esc(w.phase):'')+'</div>'+
     (d.detail?'<div class="how"><b>How to run it.</b> '+fill(d.detail)+'</div>':'')+
-    (d.extra?'<div class="bul"><div><span><b>'+esc(d.extra.split(":")[0])+'.</b> '+esc(d.extra.split(":").slice(1).join(":").trim())+'</span></div></div>':'')+
+    (d.gym&&d.gym!=="none"?'<div class="bul gymb"><div><span><b>Gym: '+esc(gymName(d.gym))+'.</b> Weights from last time load when you start it.</span></div></div>':
+     (d.extra&&!(d.gym==="none"&&/strength|gym/i.test(d.extra))?'<div class="bul"><div><span><b>'+esc(d.extra.split(":")[0])+'.</b> '+esc(d.extra.split(":").slice(1).join(":").trim())+'</span></div></div>':''))+
     (d.pm?'<div class="bul"><div><span><b>Double.</b> Second run very easy, at least 6 hours later.</span></div></div>':'')+
     (read?'<div style="margin-top:14px" class="coach"><span class="eb">Coach read</span><span>'+esc(read.text)+'</span></div>':'')+
     '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-log="'+d.date+'">Log session</button>'+(tplFromPlan(d)&&d.date<=TODAY?'<button class="btn ghost" data-liftstart="'+tplFromPlan(d)+'">Log gym</button>':'')+(UI.tab!=="today"?'':'<button class="btn ghost" data-tab="plan">Full plan</button>')+'</div></section>';
