@@ -647,6 +647,8 @@ button,a,input,select,textarea,label,summary{touch-action:manipulation}
 .gtoday{display:flex;align-items:center;gap:12px;padding:12px 14px}.gt-tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:#fff;color:#fff;font-size:15px;font-weight:700;flex:none;cursor:pointer;touch-action:manipulation}.gt-tick[aria-pressed=true]{background:var(--good);border-color:var(--good)}
 .gt-m{flex:1;min-width:0}.gt-m .eb{display:block}.gt-m b{font-weight:600;font-size:15px}.gtoday.done .gt-m b{color:var(--ink3);text-decoration:line-through}.gt-s{font-size:13px;color:var(--good);font-weight:600}.gt-go{padding:7px 14px}
 svg.scrub{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.rc .rc-top{padding:10px 14px;gap:12px}.rc .rc-ring{width:46px;height:46px}.rc .rc-m b{font-size:15.5px}.rc .rc-m span{font-size:12.5px}.rc-feel.in{padding:12px 16px 4px;border-top:0;margin:0}.rc-feel[hidden]{display:none}
+.rc{margin-bottom:14px}
 </style>
 
 </head>
@@ -927,9 +929,8 @@ function vToday(){
     const nx=Object.values(idx).map(x=>x.d).filter(x=>x.date>TODAY&&(+x.km||["cross","strength"].includes(x.kind))).sort((a,b)=>a.date.localeCompare(b.date))[0];
     heroDate=nx?nx.date:null;hero=doneCard(d)+(nx?sessionCard(nx,weekOf(nx.date),nx.date===addD(TODAY,1)?"Tomorrow":"Next up"):"");}
   let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
-  h+='<div class="today-hero">'+heroA+(date===TODAY?gymTodayRow(TODAY):'')+heroB+'</div>';
-  if(date===TODAY)h+='<div class="syncrow"><button type="button" class="syncb" data-syncnow="run"><span aria-hidden="true">↻</span> Just finished a session</button><button type="button" class="syncb" data-syncnow="sleep"><span aria-hidden="true">☾</span> Morning check</button></div>';
   if(date===TODAY)h+=recoveryCard();
+  h+='<div class="today-hero">'+heroA+(date===TODAY?gymTodayRow(TODAY):'')+heroB+'</div>';
   h+='<div class="cols two"><div class="stack">';
    let nextCard="";if(next&&next.date!==d.date&&next.date!==heroDate)nextCard='<section class="card pad z-'+sessZone(next)+'" style="border-left:3px solid var(--zc)"><div class="eb acc">Next key session · '+fD(next.date,true)+'</div><h2>'+esc(next.title)+'</h2><div class="sub mono" style="margin-top:4px">'+next.km+' km</div><button class="btn ghost" style="margin-top:12px" data-day="'+next.date+'">View session</button></section>';
   const days7=w.days.length>7?w.days.slice(dayPos(w),dayPos(w)+7):w.days;
@@ -2138,13 +2139,15 @@ function recScore(){
 function recoveryCard(){
   const R=recScore(); if(!R)return "";
   const {n,sc,V,adj,base,src,feel}=R, C=2*Math.PI*26, off=C*(1-sc/100);
+  const showFeel=!feel&&new Date().getHours()<14;
   const why=adj.filter(a=>a[2]!==0).map(a=>a[0]==="How you feel"?"feeling "+a[1].toLowerCase():a[0]==="Training load"?"legs "+(a[2]<-5?"heavy":"loaded"):a[0]==="Sore spots"?"sore "+a[1].replace("worst ",""):"temp up");
   const sub=[src.replace("Oura ","Oura ")+" "+Math.round(base)].concat(why).join(" · ");
   const sg=v=>v>0?'+'+v:String(v);
   const L7=(()=>{let km=0,gym=0;Object.values(S.runs).forEach(r=>{if(r.date>addD(TODAY,-7)&&r.date<=TODAY){const k=sportKind(r);if(k==="run")km+=+r.km||0;else if(k==="gym")gym++;}});return Math.round(km)+' km run, '+gym+' gym in 7 days';})();
   return '<details class="card rc"'+(UI.rcOpen?' open':'')+'><summary class="rc-top"><svg class="rc-ring '+V[1]+'" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="tr"/><circle cx="32" cy="32" r="26" class="fg" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/><text x="32" y="37" text-anchor="middle">'+sc+'</text></svg>'+
     '<div class="rc-m"><div class="eb">Recovery'+(n.date!==TODAY?' · '+fD(n.date):'')+'</div><b>'+V[0]+'</b><span>'+esc(sub)+'</span></div><span class="rc-chev" aria-hidden="true"></span>'+
-    '<div class="rc-feel"><span class="k">How do you feel?</span><div class="rc-fb">'+["Rough","Flat","OK","Good","Great"].map((t,i)=>'<button type="button" data-feel="'+(i+1)+'" aria-pressed="'+(feel===i+1)+'">'+t+'</button>').join("")+'</div></div></summary>'+
+    (showFeel?'<div class="rc-feel">':'<div class="rc-feel" hidden>')+'<span class="k">How do you feel?</span><div class="rc-fb">'+["Rough","Flat","OK","Good","Great"].map((t,i)=>'<button type="button" data-feel="'+(i+1)+'" aria-pressed="'+(feel===i+1)+'">'+t+'</button>').join("")+'</div></div></summary>'+
+    (showFeel?'':'<div class="rc-feel in"><span class="k">How do you feel?</span><div class="rc-fb">'+["Rough","Flat","OK","Good","Great"].map((t,i)=>'<button type="button" data-feel="'+(i+1)+'" aria-pressed="'+(feel===i+1)+'">'+t+'</button>').join("")+'</div></div>')+
     '<div class="rc-rows">'+
       '<div class="rc-r"><span class="rc-k">'+src+'</span><span class="rc-v">'+Math.round(base)+'</span><span class="rc-c">sleep, HRV, resting heart rate and temperature, from the ring</span></div>'+
       adj.map(a=>'<div class="rc-r"><span class="rc-k">'+a[0]+'</span><span class="rc-v">'+esc(a[1])+' <small class="'+(a[2]<0?'neg':a[2]>0?'pos':'')+'">'+(a[2]?sg(a[2]):'±0')+'</small></span>'+(a[0]==="Training load"?'<span class="rc-c">'+L7+'</span>':'')+'</div>').join("")+
