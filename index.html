@@ -1021,18 +1021,26 @@ function wrapCard(){
 }
 
 /* ===================== This week (merged with week wrap) ===================== */
-const ZN={rec:"Recovery",st:"Easy and long",mp:"Marathon pace",lt2:"Threshold",vo2:"VO2",sp:"Speed",race:"Race",x:"Other"};
+const ZN={st:"Easy",rec:"Jogs and recovery",mp:"Marathon pace",lt2:"Threshold",vo2:"VO2",sp:"Speed",race:"Race",x:"Other"};
 function weekCard(days7,w,qual,qd,P,A){
   const idx=dayIndex(), dts=days7.map(x=>x.date), mon=dts[0], end=dts[dts.length-1], over=TODAY>=end;
   const W=330,H=150,T=18,B=24,bw=W/7;
   const data=dts.map(d=>{const pl=idx[d]?idx[d].d:null;const runs=Object.values(S.runs).filter(r=>r.date===d&&isRun(r));const km=runs.reduce((a,r)=>a+(+r.km||0),0);
     const other=Object.values(S.runs).filter(r=>r.date===d&&!isRun(r)).reduce((a,r)=>a+(+r.sec||0)/60,0);
-    let z=pl?sessZone(pl):"st"; if(km&&(z==="x"||!pl||!(+pl.km)))z="st"; return {d,pl,km,z,other,pkm:pl?+pl.km||0:0};});
+    const work=pl&&(["quality","threshold","marathon","race"].includes(pl.kind)||(pl.kind==="long"&&/\{GMP\}/.test(pl.detail||"")));
+    const seg={};if(!work){if(km)seg[pl&&pl.kind==="recovery"?"rec":"st"]=km;}else runs.forEach(r=>{const laps=(r.laps||[]).filter(l=>l[0]>=100&&l[1]>0);if(laps.length>1)laps.forEach(l=>{const z=zoneOfPace(l[1]/l[0]*1000);seg[z]=(seg[z]||0)+l[0]/1000;});else{const z=zoneOfPace(r.sec/r.km);seg[z]=(seg[z]||0)+(+r.km||0);}});
+    if(work){const sz=sessZone(pl),rank={rec:0,st:1,mp:2,lt2:3,vo2:4,sp:5};Object.keys(seg).forEach(k=>{if(k==="st"||k==="rec"||k===sz)return;const to=rank[k]>rank[sz]?sz:"st";seg[to]=(seg[to]||0)+seg[k];delete seg[k];});}
+    Object.keys(seg).forEach(k=>{if(k!=="st"&&seg[k]<0.4){seg.st=(seg.st||0)+seg[k];delete seg[k];}});
+    const sk=Object.values(seg).reduce((a,b)=>a+b,0)||1;Object.keys(seg).forEach(k=>seg[k]*=km/sk);
+    return {d,pl,km,seg,other,pkm:pl?+pl.km||0:0};});
   const max=Math.max(12,...data.map(x=>Math.max(x.km,x.pkm)))*1.15, y=v=>T+(H-T-B)*(1-v/max);
   let g='';const zk={};
-  data.forEach((x,i)=>{const bx=i*bw+7,w2=bw-14;
+  data.forEach((x,i)=>{const bx=i*bw+10,w2=bw-20;
     if(x.pkm&&!x.km&&(x.d>=TODAY||true))g+='<rect x="'+bx+'" y="'+y(x.pkm)+'" width="'+w2+'" height="'+(y(0)-y(x.pkm))+'" rx="4" fill="none" stroke="var(--line2)" stroke-dasharray="3 3"/>';
-    if(x.km){zk[x.z]=(zk[x.z]||0)+x.km;g+='<rect x="'+bx+'" y="'+y(x.km)+'" width="'+w2+'" height="'+(y(0)-y(x.km))+'" rx="4" fill="var(--z-'+(x.z==="race"?"mp":x.z)+')"/><text x="'+(bx+w2/2)+'" y="'+(y(x.km)-5)+'" text-anchor="middle">'+(x.km>=10?Math.round(x.km):x.km.toFixed(1))+'</text>';}
+    if(x.km){const ord=["st","rec","mp","lt2","vo2","sp"];let acc=0;const parts=ord.filter(k=>x.seg[k]>0.05);
+      g+='<clipPath id="wc'+i+'"><rect x="'+bx+'" y="'+y(x.km)+'" width="'+w2+'" height="'+(y(0)-y(x.km))+'" rx="5"/></clipPath><g clip-path="url(#wc'+i+')">';
+      parts.forEach((k,pi)=>{const v=x.seg[k];zk[k]=(zk[k]||0)+v;const top=y(acc+v),hh=y(acc)-top;g+='<rect x="'+bx+'" y="'+top.toFixed(1)+'" width="'+w2+'" height="'+(hh-(pi<parts.length-1?1.2:0)).toFixed(1)+'" fill="var(--z-'+k+')"/>';acc+=v;});
+      g+='</g><text x="'+(bx+w2/2)+'" y="'+(y(x.km)-5)+'" text-anchor="middle">'+(x.km>=10?Math.round(x.km):x.km.toFixed(1))+'</text>';}
     else g+='<rect x="'+bx+'" y="'+(y(0)-2)+'" width="'+w2+'" height="2" rx="1" fill="var(--line2)"/>';
     if(x.other)g+='<circle cx="'+(bx+w2/2)+'" cy="'+(H-B+7)+'" r="3" fill="var(--ink)"/>';
     g+='<text x="'+(bx+w2/2)+'" y="'+(H-4)+'" text-anchor="middle" style="'+(x.d===TODAY?"fill:var(--accent);font-weight:600":"")+'">'+DOW[pISO(x.d).getDay()].slice(0,1)+'</text>';
