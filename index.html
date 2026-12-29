@@ -1021,6 +1021,11 @@ function wrapCard(){
     '</div></section>';
 }
 
+function acts0(d){const out=[];const acts=Object.values(S.runs).filter(r=>r.date===d&&!isRun(r));const hasGym=acts.some(r=>sportKind(r)==="gym");
+  acts.forEach(r=>out.push({k:sportKind(r),m:Math.round((+r.sec||0)/60)}));
+  if(!hasGym&&(gymDoneOn(d)||lifts().some(l=>l.date===d))){const l=lifts().find(l=>l.date===d);out.push({k:"gym",m:l&&+l.min?+l.min:45});}
+  return out;}
+
 const OCOL={gym:"#5B6B7A",bike:"#E0A030",swim:"#2FA8C8",other:"#A08670"};
 function wkOther(dts){
   const items=[];dts.forEach(d=>{const acts=Object.values(S.runs).filter(r=>r.date===d&&!isRun(r));const hasGymAct=acts.some(r=>sportKind(r)==="gym");
@@ -1042,19 +1047,26 @@ function weekCard(days7,w,qual,qd,P,A){
     if(work){const sz=sessZone(pl),rank={rec:0,st:1,mp:2,lt2:3,vo2:4,sp:5};Object.keys(seg).forEach(k=>{if(k==="st"||k==="rec"||k===sz)return;const to=rank[k]>rank[sz]?sz:"st";seg[to]=(seg[to]||0)+seg[k];delete seg[k];});}
     Object.keys(seg).forEach(k=>{if(k!=="st"&&seg[k]<0.4){seg.st=(seg.st||0)+seg[k];delete seg[k];}});
     const sk=Object.values(seg).reduce((a,b)=>a+b,0)||1;Object.keys(seg).forEach(k=>seg[k]*=km/sk);
-    return {d,pl,km,seg,other,pkm:pl?+pl.km||0:0};});
-  const max=Math.max(12,...data.map(x=>Math.max(x.km,x.pkm)))*1.15, y=v=>T+(H-T-B)*(1-v/max);
+    const oth=[];acts0(d).forEach(o=>oth.push(o));
+    return {d,pl,km,seg,other,oth,pkm:pl?+pl.km||0:0};});
+  const OE=m=>Math.max(2.5,m/5);
+  data.forEach(x=>x.ot=x.oth.reduce((a,o)=>a+OE(o.m),0));
+  const max=Math.max(12,...data.map(x=>Math.max(x.km+x.ot,x.pkm)))*1.15, y=v=>T+(H-T-B)*(1-v/max);
   let g='';const zk={};
   data.forEach((x,i)=>{const bx=i*bw+10,w2=bw-20;
-    if(x.pkm&&!x.km&&(x.d>=TODAY||true))g+='<rect x="'+bx+'" y="'+y(x.pkm)+'" width="'+w2+'" height="'+(y(0)-y(x.pkm))+'" rx="4" fill="none" stroke="var(--line2)" stroke-dasharray="3 3"/>';
+    if(x.pkm&&!x.km&&!x.ot)g+='<rect x="'+bx+'" y="'+y(x.pkm)+'" width="'+w2+'" height="'+(y(0)-y(x.pkm))+'" rx="4" fill="none" stroke="var(--line2)" stroke-dasharray="3 3"/>';
     if(x.km){const ord=["st","rec","mp","lt2","vo2","sp"];let acc=0;const parts=ord.filter(k=>x.seg[k]>0.05);
       g+='<clipPath id="wc'+i+'"><rect x="'+bx+'" y="'+y(x.km)+'" width="'+w2+'" height="'+(y(0)-y(x.km))+'" rx="5"/></clipPath><g clip-path="url(#wc'+i+')">';
       parts.forEach((k,pi)=>{const v=x.seg[k];zk[k]=(zk[k]||0)+v;const top=y(acc+v),hh=y(acc)-top;g+='<rect x="'+bx+'" y="'+top.toFixed(1)+'" width="'+w2+'" height="'+(hh-(pi<parts.length-1?1.2:0)).toFixed(1)+'" fill="var(--z-'+k+')"/>';acc+=v;});
-      g+='</g><text x="'+(bx+w2/2)+'" y="'+(y(x.km)-5)+'" text-anchor="middle">'+(x.km>=10?Math.round(x.km):x.km.toFixed(1))+'</text>';}
-    else g+='<rect x="'+bx+'" y="'+(y(0)-2)+'" width="'+w2+'" height="2" rx="1" fill="var(--line2)"/>';
+      g+='</g>';}
+    {let acc=x.km;x.oth.forEach(o=>{const h=OE(o.m);const top=y(acc+h),hh=y(acc)-top-(acc>0?1.5:0);g+='<rect x="'+bx+'" y="'+top.toFixed(1)+'" width="'+w2+'" height="'+Math.max(2,hh).toFixed(1)+'" rx="4" fill="'+(OCOL[o.k]||OCOL.other)+'"/>';acc+=h;});
+     if(x.km||x.ot){const lab=x.km?(x.km>=10?Math.round(x.km):x.km.toFixed(1)):(x.oth.reduce((a,o)=>a+o.m,0)?x.oth.reduce((a,o)=>a+o.m,0)+'m':'gym');g+='<text x="'+(bx+w2/2)+'" y="'+(y(x.km+x.ot)-5)+'" text-anchor="middle">'+lab+'</text>';}
+     else if(!x.pkm)g+='<rect x="'+bx+'" y="'+(y(0)-2)+'" width="'+w2+'" height="2" rx="1" fill="var(--line2)"/>';}
 
     g+='<text x="'+(bx+w2/2)+'" y="'+(H-4)+'" text-anchor="middle" style="'+(x.d===TODAY?"fill:var(--accent);font-weight:600":"")+'">'+DOW[pISO(x.d).getDay()].slice(0,1)+'</text>';
     g+='<rect data-wkday="'+x.d+'" x="'+(i*bw)+'" y="0" width="'+bw+'" height="'+H+'" fill="transparent" style="cursor:pointer"/>';});
+  const ok={};data.forEach(x=>x.oth.forEach(o=>{const n=o.k==="gym"?"Gym":o.k==="bike"?"Ride":o.k==="swim"?"Swim":"Other";(ok[n]=ok[n]||{k:o.k,m:0,n:0});ok[n].m+=o.m;ok[n].n++;}));
+  const oLeg=Object.entries(ok).map(([n,v])=>'<span class="wl"><i style="background:'+(OCOL[v.k]||OCOL.other)+'"></i>'+n+' <b>'+(v.m?(v.m>=60?Math.floor(v.m/60)+'h '+String(v.m%60).padStart(2,"0"):v.m+'m'):v.n)+'</b></span>').join("");
   const legend=Object.keys(ZN).filter(k=>zk[k]).map(k=>'<span class="wl"><i style="background:var(--z-'+(k==="race"?"mp":k)+')"></i>'+ZN[k]+' <b>'+Math.round(zk[k])+'</b></span>').join("");
   // stats
   let sec=0,el=0,lr=0,gym=0;Object.values(S.runs).forEach(r=>{if(r.date<mon||r.date>end)return;const k=sportKind(r);if(k==="run"){sec+=+r.sec||0;el+=+r.elev||0;lr=Math.max(lr,+r.km||0);}});
@@ -1069,7 +1081,7 @@ function weekCard(days7,w,qual,qd,P,A){
   const title=over?(A>=P*.9?"Week stacked.":"Short of the plan."):"This week";
   return '<section class="card pad wkcard"><div class="ch"><div><div class="eb">'+fD(mon)+' to '+fD(end)+'</div><h2>'+title+'</h2></div><div class="wk-big">'+A.toFixed(1)+'<span class="sub"> / '+Math.round(P)+' km</span></div></div>'+
     '<svg class="bars" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Run km by day, coloured by session type. Dashed is planned.">'+g+'</svg>'+
-    (legend?'<div class="wlegend">'+legend+'</div>':'')+wkOther(dts)+
+    (legend||oLeg?'<div class="wlegend">'+legend+oLeg+'</div>':'')+
     '<div class="metrics wrapm">'+
       cell("Key sessions",qd+'<small> / '+qual.length+'</small>',em?em+' easy run'+(em>1?'s':'')+' missed':(edue?'Easy days done':''),em>0)+
       cell("Gym",gym+'<small> / 2</small>',gym<2?(over?'Short on strength':(2-gym)+' to go'):'Done',gym<2&&over)+
@@ -2809,6 +2821,7 @@ const TEMPLATES={
  B:{name:"Strength B",ex:[["stepup",3,8],["slrdl",3,8],["calf",3,12],["pogo",3,20],["bound",3,6],["sideplank",2,40]]},
  M:{name:"Strength maintenance",ex:[["trapbar",2,5],["calf",2,12],["pogo",2,15]]},
  R:{name:"Strength (return)",ex:[["goblet",3,8],["splitsq",3,8],["soleus",3,15],["bridge",3,12],["copen",3,15]]},
+ FB1:{name:"Full body 1",ex:[["hipthrust",3,10],["bench",3,8],["mrow",3,10],["mshp",3,10],["deadbug",3,8]]},
  PRD:{name:"Post-run durability",ex:[["soleus",3,15],["bridge",3,10],["revlunge",3,8],["copen",3,20],["deadbug",3,8],["sideplank",3,30]]},
  K:{name:"Home kettlebell circuit",ex:[["goblet",3,15],["kbswing",3,20],["revlunge",3,10],["slrdl",3,10],["soleus",3,15],["pushup",3,12],["dbrow",3,12],["deadbug",3,10],["sideplank",3,30]]},
  U:{name:"Upper body",ex:[["bench",3,8],["row",3,8],["ohp",3,8],["pullup",3,8],["curl",2,12],["pushdown",2,12]]},
