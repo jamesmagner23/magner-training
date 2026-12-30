@@ -650,6 +650,13 @@ svg.scrub{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select
 .rc .rc-top{padding:10px 14px;gap:12px}.rc .rc-ring{width:46px;height:46px}.rc .rc-m b{font-size:15.5px}.rc .rc-m span{font-size:12.5px}.rc-feel.in{padding:12px 16px 4px;border-top:0;margin:0}.rc-feel[hidden]{display:none}
 .rc{margin-bottom:14px}
 .wo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px}.wo-h{font-size:12px;color:var(--ink3);margin-right:2px}.wo-i{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);background:var(--sunken);padding:4px 10px;border-radius:999px}.wo-i i{width:8px;height:8px;border-radius:50%}.wo-i b{font-weight:600;color:var(--ink)}
+.pl{margin-top:10px}.pl-bar{position:relative;display:flex;height:14px;border-radius:999px;background:var(--sunken);overflow:visible}.pl.big .pl-bar{height:22px}.pl-bar i{display:block;height:100%;border-right:2px solid #fff}.pl-bar i:first-child{border-radius:999px 0 0 999px}.pl-bar i:last-of-type{border-right:0}.pl-t{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);border-radius:2px}
+.ptoday{display:flex;align-items:stretch;padding:0;overflow:hidden}.pt-main{flex:1;text-align:left;padding:12px 14px;background:none;border:0;font:inherit;color:inherit;cursor:pointer}.pt-h{display:flex;justify-content:space-between;align-items:baseline}.pt-n{font-size:13px;color:var(--ink3)}.pt-n b{font-size:18px;color:var(--ink);font-weight:600}.pt-s{font-size:12.5px;color:var(--ink3);margin-top:8px}.pt-add{width:56px;border:0;border-left:1px solid var(--line);background:none;font-size:26px;font-weight:300;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.fh-n{display:flex;align-items:baseline;gap:8px;margin-top:4px}.fh-n b{font-size:48px;font-weight:600;letter-spacing:-.03em;line-height:1}.fh-n span{color:var(--ink3)}.fh-s{margin-top:10px;font-size:14px;color:var(--ink2)}.fh-st{display:inline-block;margin-left:4px;font-size:12px;font-weight:600;color:var(--good);background:rgba(42,157,111,.1);padding:2px 8px;border-radius:999px}
+.pq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.pq-b{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}.pq-b b{font-size:16px;font-weight:600}.pq-b span{font-size:13px;line-height:1.25}.pq-b em{font-style:normal;font-size:11.5px;color:var(--ink3)}.pq-b:active{background:var(--sunken)}
+.fl-r{display:grid;grid-template-columns:1fr auto 32px;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.fl-n b{display:block;font-weight:500;font-size:14px}.fl-n .sub{font-size:12px}.fl-p{font-weight:600;font-variant-numeric:tabular-nums}.fl-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:16px;cursor:pointer}
+.f7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.f7-d{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;font:inherit;cursor:pointer}.f7-v{font-size:11px;color:var(--ink3);height:14px}.f7-b{position:relative;width:70%;height:90px;background:var(--sunken);border-radius:6px;overflow:hidden;display:flex;align-items:flex-end}.f7-b i{display:block;width:100%;border-radius:6px 6px 0 0}.f7-b u{position:absolute;left:0;right:0;height:2px;background:var(--ink);text-decoration:none}.f7-d em{font-style:normal;font-size:11px;color:var(--ink3)}.f7-d.sel em{color:var(--ink);font-weight:600}
+.fuel-more summary{cursor:pointer;list-style:none}.fuel-more summary::-webkit-details-marker{display:none}.fuel-more[open] summary{margin-bottom:12px}
 </style>
 
 </head>
@@ -932,7 +939,7 @@ function vToday(){
     heroDate=nx?nx.date:null;hero=doneCard(d)+(nx?sessionCard(nx,weekOf(nx.date),nx.date===addD(TODAY,1)?"Tomorrow":"Next up"):"");}
   let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
   if(date===TODAY)h+=recoveryCard();
-  h+='<div class="today-hero">'+heroA+(date===TODAY?gymTodayRow(TODAY):'')+heroB+'</div>';
+  h+='<div class="today-hero">'+heroA+(date===TODAY?gymTodayRow(TODAY)+protCardToday():'')+heroB+'</div>';
   h+='<div class="cols two"><div class="stack">';
    let nextCard="";if(next&&next.date!==d.date&&next.date!==heroDate)nextCard='<section class="card pad z-'+sessZone(next)+'" style="border-left:3px solid var(--zc)"><div class="eb acc">Next key session · '+fD(next.date,true)+'</div><h2>'+esc(next.title)+'</h2><div class="sub mono" style="margin-top:4px">'+next.km+' km</div><button class="btn ghost" style="margin-top:12px" data-day="'+next.date+'">View session</button></section>';
   const days7=w.days.length>7?w.days.slice(dayPos(w),dayPos(w)+7):w.days;
@@ -1532,6 +1539,44 @@ function shopList(mon){
 const fK=n=>Math.round(n).toLocaleString();
 function itemRow(date,k,i,id,q,kind){const x=allFoods()[id];if(!x)return "";
   return '<div class="fd-row'+(kind==="plan"?' plan':'')+'"><button type="button" class="fd-main" data-fedit="'+date+'|'+k+'|'+i+'|'+kind+'"><b>'+esc(x.n)+'</b>'+(x.fast?' <span class="mtag">takeaway</span>':'')+'<span class="sub">'+esc(x.w||"")+' · '+(q!==1?q+' × ':'')+esc(x.s||"")+'</span></button><span class="fd-n mono">'+fK(x.kcal*q)+'<small>'+Math.round(x.p*q)+'g P</small></span>'+'<span class="fd-btns">'+(kind==="plan"?'<button type="button" class="lg-sw" data-fswap="'+date+'|'+k+'|'+i+'">Swap</button>':'')+'<button type="button" class="fd-x" data-fdel="'+date+'|'+k+'|'+i+'|'+kind+'" aria-label="Delete '+esc(x.n)+'">×</button></span></div>';}
+/* ===================== Protein-first fuel ===================== */
+const QP=["whey","chick","eggs","greek","tuna","rump","rokeby","salmon","bar","mince5"];
+function protTarget(){return +S.settings.proteinG||175;}
+function slotNow(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?"b":h<15?"l":h<20.5?"d":"s";}
+function protDay(d){const md=mealsDoc(d),log=md.log||{},F=allFoods(),items=[];SLOTS.forEach(([k])=>(log[k]||[]).forEach(([id,q],i)=>{const x=F[id];if(x)items.push({k,i,id,q,n:x.n,s:x.s,p:x.p*q});}));return {items,p:items.reduce((a,x)=>a+x.p,0)};}
+function protStreak(){const t=protTarget();let n=0;for(let i=TODAY===TODAY&&protDay(TODAY).p>=t?0:1;i<60;i++){const d=addD(TODAY,-i);if(protDay(d).p>=t*0.95)n++;else break;}return n;}
+function protLine(items,t,big){const tot=items.reduce((a,x)=>a+x.p,0),max=Math.max(t*1.15,tot);
+  const cols=["#1E8A5C","#2FA8C8","#7A5AF8","#E0A030","#E5484D","#0588F0","#A08670","#C2410C"];
+  return '<div class="pl'+(big?' big':'')+'"><div class="pl-bar">'+items.map((x,i)=>'<i style="width:'+(x.p/max*100).toFixed(2)+'%;background:'+cols[i%cols.length]+'" title="'+esc(x.n)+' '+Math.round(x.p)+'g"></i>').join("")+'<span class="pl-t" style="left:'+(t/max*100).toFixed(2)+'%"></span></div></div>';}
+async function quickProt(id,date){const d=date||TODAY,k=slotNow(),md={...(S.meals[d]||{})};md.log={...(md.log||{})};md.log[k]=(md.log[k]||[]).concat([[id,1]]);S.meals[d]=md;learn(id,1,0);saveDay(d);
+  const x=allFoods()[id];toast("+"+Math.round(x.p)+"g · "+x.n);render();}
+function protCardToday(){const t=protTarget(),P=protDay(TODAY),left=Math.max(0,t-P.p),st=protStreak();
+  return '<section class="card ptoday"><button type="button" class="pt-main" data-tab="meals"><div class="pt-h"><span class="eb">Protein</span><span class="pt-n"><b>'+Math.round(P.p)+'</b> / '+t+' g</span></div>'+protLine(P.items,t)+
+    '<div class="pt-s">'+(left?Math.round(left)+' g to go':'Target hit ✓')+(st>1?' · '+st+' days in a row':'')+'</div></button><button type="button" class="pt-add" data-pquick="1" aria-label="Add protein">+</button></section>';}
+function openProtSheet(){
+  const F=allFoods(),p=prefs(),fav=Object.entries(p.like||{}).filter(([id])=>F[id]&&F[id].p>=10).sort((a,b)=>b[1]-a[1]).map(([id])=>id);
+  const ids=[...new Set(fav.concat(QP))].filter(id=>F[id]).slice(0,12);
+  const x='<div class="sheet-top"><span class="eb">Add protein</span><button class="btn ghost" id="shX" type="button">Close</button></div><div class="pq">'+ids.map(id=>'<button type="button" class="pq-b" data-pq="'+id+'"><b>+'+Math.round(F[id].p)+'g</b><span>'+esc(F[id].n)+'</span><em>'+esc(F[id].s||"")+'</em></button>').join("")+'</div><button type="button" class="btn ghost block" id="pqSearch" style="margin-top:10px">Search all food</button>';
+  $("#sheetRoot").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Add protein">'+x+'</div></div>';const sh=$("#sheetRoot");$("#scrim").onclick=e=>{if(e.target.id==="scrim")closeSheet();};sh.querySelector("#shX").onclick=()=>closeSheet();sh.querySelectorAll("[data-pq]").forEach(b=>b.onclick=()=>{closeSheet();quickProt(b.dataset.pq);});
+  sh.querySelector("#pqSearch").onclick=()=>{closeSheet();openFoodSearch(TODAY,slotNow(),null);};
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pquick]");if(b){e.preventDefault();openProtSheet();}});
+function vFuel(){
+  const t=protTarget(),sel=UI.mealDay||TODAY,P=protDay(sel),left=Math.max(0,t-P.p),st=protStreak(),F=allFoods();
+  let h=head("Fuel","Protein first","One number that matters: hit your protein. Everything else follows.");
+  h+='<section class="card pad fuel-hero"><div class="eb">'+(sel===TODAY?'Today':fD(sel,true))+'</div><div class="fh-n"><b>'+Math.round(P.p)+'</b><span>/ '+t+' g protein</span></div>'+protLine(P.items,t,1)+
+    '<div class="fh-s">'+(left?'<b>'+Math.round(left)+' g to go.</b> '+(left>60?'That\'s about '+Math.ceil(left/40)+' solid serves.':'One more serve does it.'):'<b>Target hit.</b> Nice stacking.')+(st>0?' <span class="fh-st">'+st+' day'+(st>1?'s':'')+' in a row</span>':'')+'</div>'+
+    '<div class="pq">'+QP.filter(id=>F[id]).slice(0,8).map(id=>'<button type="button" class="pq-b" data-pq="'+id+'"><b>+'+Math.round(F[id].p)+'g</b><span>'+esc(F[id].n)+'</span><em>'+esc(F[id].s||"")+'</em></button>').join("")+'</div>'+
+    '<div class="fd-acts" style="margin-top:10px"><button type="button" class="btn ghost" data-fadd="'+sel+'|'+slotNow()+'">Search all food</button></div></section>';
+  // what's logged
+  h+='<section class="card pad"><div class="ch"><h2>Logged</h2><span class="sub">tap × to remove</span></div>'+(P.items.length?P.items.map(x=>'<div class="fl-r"><span class="fl-n"><b>'+esc(x.n)+'</b><span class="sub">'+(x.q!==1?x.q+' × ':'')+esc(x.s||"")+'</span></span><span class="fl-p">'+Math.round(x.p)+' g</span><button type="button" class="fl-x" data-fdel="'+sel+'|'+x.k+'|'+x.i+'" aria-label="Remove">×</button></div>').join(""):'<div class="sub" style="padding:8px 0">Nothing yet. Tap a food above.</div>')+'</section>';
+  // 7 days
+  const days=[];for(let i=6;i>=0;i--)days.push(addD(TODAY,-i));const mx=Math.max(t*1.2,...days.map(d=>protDay(d).p));
+  h+='<section class="card pad"><div class="eb">Last 7 days</div><div class="f7">'+days.map(d=>{const v=protDay(d).p,hit=v>=t*0.95;return '<button type="button" class="f7-d'+(d===sel?' sel':'')+'" data-mday="'+d+'"><span class="f7-v">'+(v?Math.round(v):'')+'</span><span class="f7-b"><i style="height:'+(v/mx*100).toFixed(1)+'%;background:'+(hit?'var(--good)':'var(--line2)')+'"></i><u style="bottom:'+(t/mx*100).toFixed(1)+'%"></u></span><em>'+DOW[pISO(d).getDay()].slice(0,1)+'</em></button>';}).join("")+'</div><div class="sub" style="margin-top:6px">Green = within 5% of '+t+' g. Line = target.</div></section>';
+  h+='<details class="card pad fuel-more"><summary><b>Calories, meal plan and shopping</b><span class="sub"> · optional</span></summary>'+vMeals().replace(/^<div class="head">[\s\S]*?<\/div><\/div>/,'')+'</details>';
+  return h;
+}
+
 function vMeals(){
   const off=UI.mealWk||0, mon=addD(monOf(TODAY),7*off), tw=weightTrend(), goal=+S.settings.weightGoal||87;
   const sel=UI.mealDay&&UI.mealDay>=mon&&UI.mealDay<=addD(mon,6)?UI.mealDay:(off===0?TODAY:mon);
@@ -1616,6 +1661,8 @@ function openFoodEdit(date,k,i,kind){
 function bindMeals(r){
   r.querySelectorAll("[data-mwk]").forEach(b=>b.onclick=()=>{UI.mealWk=+b.dataset.mwk;UI.mealDay=null;render();});
   r.querySelectorAll("[data-mday]").forEach(b=>b.onclick=()=>{UI.mealDay=b.dataset.mday;render();});
+  r.querySelectorAll("[data-pq]").forEach(b=>b.onclick=()=>quickProt(b.dataset.pq,UI.mealDay||TODAY));
+  r.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=()=>{const [d,k,i]=b.dataset.fdel.split("|");const md={...(S.meals[d]||{})};md.log={...(md.log||{})};md.log[k]=(md.log[k]||[]).filter((_,j)=>j!=+i);S.meals[d]=md;saveDay(d);render();});
   r.querySelectorAll("[data-fadd]").forEach(b=>b.onclick=()=>{const [d,k]=b.dataset.fadd.split("|");openFoodSearch(d,k,null);});
   r.querySelectorAll("[data-fswap]").forEach(b=>b.onclick=()=>{const [d,k,i]=b.dataset.fswap.split("|");openFoodSearch(d,k,+i);});
   r.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=()=>{const [d,k,i,kind]=b.dataset.fdel.split("|");const md={...mealsDoc(d)};
@@ -3126,7 +3173,7 @@ function addCollapse(root){const st=cGet();root.querySelectorAll("section.card,s
   sec.prepend(b);});}
 
 function render(){
-  const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vMeals,runs:vRuns,coach:vCoach,bloods:vBloods,body:vBody,settings:vSettings}[UI.tab]||vToday;
+  const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vFuel,runs:vRuns,coach:vCoach,bloods:vBloods,body:vBody,settings:vSettings}[UI.tab]||vToday;
   $("#app").innerHTML=v();
   if(S.db)passwordPrompt();
   {const mb=document.getElementById("moreBtn");if(mb)mb.classList.toggle("on",UI.tab==="meals"||UI.tab==="coach"||UI.tab==="settings");document.querySelectorAll("#moreMenu [data-tab]").forEach(b=>b.setAttribute("aria-current",UI.tab===b.dataset.tab?"page":"false"));}
