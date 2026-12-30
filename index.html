@@ -1023,12 +1023,57 @@ body:has(#sheetRoot:not(:empty)) .navw{display:none}
 .tl-res{color:#DDF26A;font-weight:600}
 .stale-n{font-size:13px;color:#F5D547;background:rgba(245,213,71,.08);border-radius:14px;padding:10px 12px;margin-bottom:10px}
 .dk.z-x{background:radial-gradient(120% 90% at 50% 55%,#0b0c0d 0%,#0b0c0d 28%,#4a4f57 72%,#a3a9b3 100%)!important}
+
+.ring-l{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
+.ring-l span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 11px 5px 6px;border-radius:999px;background:rgba(0,0,0,.3);color:rgba(255,255,255,.8)}
+.ring-l span b{color:#fff;font-weight:600}.ring-l i{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);font-style:normal;font-size:10px;display:grid;place-items:center}
+.ring-l span.on i{background:#DDF26A;border-color:#DDF26A;color:#000}
+/* gym cards, night glow */
+.gstats{background:radial-gradient(130% 60% at 50% 0%,#2a2c78 0%,#15163a 38%,#0d0d10 72%)!important;border:0!important;border-radius:28px!important}
+.gstats .eb{color:rgba(255,255,255,.6)}
+.gbig{font-family:var(--dots)!important;font-weight:800;font-size:64px!important;letter-spacing:.02em!important;line-height:1;margin:14px 0 6px!important}
+.gstats .metrics .v{font-family:var(--dots);font-weight:800;font-size:26px}
+.gstats .metrics .k{color:rgba(255,255,255,.55)}
+.seg button{font-size:13px!important;padding:7px 13px!important}
+.wkt{height:96px!important;gap:5px!important}
+.wkt i{border-radius:6px 6px 2px 2px!important;background:rgba(255,255,255,.08)!important}
+.wkt i.done{background:linear-gradient(180deg,#DDF26A,#7f9a2e)!important}
+.wkt i.cur{background:repeating-linear-gradient(135deg,rgba(221,242,106,.55) 0 3px,transparent 3px 6px)!important;box-shadow:inset 0 0 0 1px rgba(221,242,106,.6)}
+.wkt em{color:rgba(255,255,255,.7)!important}
+#musCard{background:#0f1011!important;border:0!important;border-radius:28px!important}
+.mus-nav .fd-x{width:38px!important;height:38px!important;border-radius:50%!important;background:rgba(255,255,255,.08)!important;color:#fff!important;box-shadow:none!important}
+.mus-dots{gap:6px!important;margin:14px 0 10px!important}
+.mus-dots button{padding:7px 13px!important;border-radius:999px!important;background:rgba(255,255,255,.06)!important;color:var(--ink2)!important;font-size:13px!important}
+.mus-dots button[aria-pressed=true]{background:#fff!important;color:#000!important}
+
+.moremenu{background:rgba(22,23,25,.96)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:20px!important;padding:6px!important;box-shadow:0 20px 50px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08)!important;top:42px!important;min-width:190px!important}
+.moremenu button{color:#fff!important;padding:12px 14px!important;border-radius:14px!important;font-size:15px!important}
+.moremenu button:hover,.moremenu button[aria-current="page"]{background:rgba(255,255,255,.08)!important}
+.morebtn[aria-expanded="true"],.morebtn.on{background:rgba(255,255,255,.16)!important}
+
+/* duo glow system (from the bloods card): two colours meeting in one glow */
+:root{--d1:radial-gradient(120% 100% at 85% 55%,#2f4cff 0%,#c4623a 48%,#d9784a 100%);
+ --d2:radial-gradient(120% 100% at 85% 55%,#8a4dff 0%,#2a7f7a 50%,#3f9b90 100%);
+ --d3:radial-gradient(120% 100% at 85% 55%,#ffb347 0%,#c2185b 50%,#d6467f 100%);
+ --d4:radial-gradient(120% 100% at 85% 55%,#ff7a59 0%,#5a3fd0 50%,#6d55e0 100%);
+ --d5:radial-gradient(120% 100% at 85% 55%,#DDF26A 0%,#3a6b4a 45%,#2f5a44 100%);
+ --soft1:radial-gradient(75% 55% at 100% 0%,rgba(47,76,255,.42),transparent 70%),radial-gradient(65% 45% at 0% 0%,rgba(217,120,74,.36),transparent 70%),#0f1011;
+ --soft2:radial-gradient(75% 55% at 100% 0%,rgba(138,77,255,.40),transparent 70%),radial-gradient(65% 45% at 0% 0%,rgba(42,127,122,.42),transparent 70%),#0f1011;
+ --soft3:radial-gradient(75% 55% at 100% 0%,rgba(255,179,71,.30),transparent 70%),radial-gradient(65% 45% at 0% 0%,rgba(194,24,91,.40),transparent 70%),#0f1011;}
+.wrap .card:not(.bl-row){background:var(--soft1)!important;border:0!important;border-radius:28px!important}
+.wrap .stack>.card:nth-child(2n):not(.bl-row),.wrap .card.gstats{background:var(--soft2)!important}
+.wrap .stack>.card:nth-child(3n):not(.bl-row),#musCard{background:var(--soft3)!important}
+.note1{background:var(--d4)!important;color:#fff}.note1 .tl-l,.note1 i{color:rgba(255,255,255,.75)!important}
+.pdet{background:#0f1011}.pd-h{color:#fff}.pd-h small{color:rgba(255,255,255,.72)!important}.pd-h i{color:#fff!important}
+#pd-eff .pd-h{background:var(--d3)}#pd-ready .pd-h{background:var(--d1)}#pd-pace .pd-h{background:var(--d2)}#pd-more .pd-h{background:var(--d4)}#pd-load .pd-h{background:var(--d5)}
+.pd-b .card{background:#0f1011!important}
+.lg-list{background:var(--soft2)!important}
 </style>
 
 </head>
 <body>
 <header class="top" id="topbar">
-  <div class="top-in"><span class="mark" aria-hidden="true"></span><span class="brand">Stacking</span><span class="sp"></span><button type="button" class="race" id="raceChip" aria-label="Your race">Ballarat</button><span class="morew"><button type="button" class="morebtn" id="moreBtn" aria-label="More" aria-haspopup="true" aria-expanded="false"><i></i><i></i><i></i></button><div class="moremenu" id="moreMenu" hidden><button type="button" data-tab="meals">Meals</button><button type="button" data-tab="coach">Coach notes</button><button type="button" data-tab="settings">Settings</button></div></span></div>
+  <div class="top-in"><span class="mark" aria-hidden="true"></span><span class="brand">Stacking</span><span class="sp"></span><button type="button" class="race" id="raceChip" aria-label="Your race">Ballarat</button><span class="morew"><button type="button" class="morebtn" id="moreBtn" aria-label="More" aria-haspopup="true" aria-expanded="false"><i></i><i></i><i></i></button><div class="moremenu" id="moreMenu" hidden><button type="button" data-tab="meals">Fuel</button><button type="button" data-tab="coach">Coach notes</button><button type="button" data-tab="settings">Settings</button></div></span></div>
   <div class="navw"><nav class="nav" id="nav" aria-label="Sections"></nav></div>
 </header>
 <section class="signin" id="signin" hidden><div class="card pad"><span class="mark" aria-hidden="true" style="display:block;margin-bottom:14px"></span><div class="eb acc">Stacking</div><h1 style="margin-top:6px">Sign in</h1>
@@ -1282,10 +1327,22 @@ function recHero(){const R=recScore();if(!R)return "";const {V,feel}=R,sc=R.sc,s
   return '<section class="rhero"><button type="button" class="rh-b" data-rcx="1"><span class="rh-l">Recovery</span><span class="rh-n'+(sc==null?' stale':'')+'">'+(sc==null?'--':sc)+'</span><span class="rh-v">'+esc(V[0])+'</span>'+waveSvg((sc==null?50:sc)/100)+'</button>'+
    (showFeel?'<div class="rh-feel"><span>How do you feel?</span><div class="rc-fb">'+["Rough","Flat","OK","Good","Great"].map((t,i)=>'<button type="button" data-feel="'+(i+1)+'" aria-pressed="false">'+t+'</button>').join("")+'</div></div>':'')+
    (UI.rcOpen?recoveryCard():'')+'</section>';}
+function dayRing(d){const acts=Object.values(S.runs).filter(r=>r.date===d.date),parts=[];
+  const txt=(d.title||"")+" "+(d.detail||"");
+  if(+d.km){const k=acts.filter(r=>isRun(r)).reduce((a,r)=>a+(+r.km||0),0);parts.push({n:"Run",v:k,t:+d.km,u:"km",f:Math.min(1,k/d.km),c:k.toFixed(1)+'<small>/ '+d.km+' km</small>'});}
+  else if(d.kind==="cross"||/swim|bike|ride|cross/i.test(d.title||"")){const m=txt.match(/(\d+)\s*(?:to\s*\d+\s*)?min/i),t=m?+m[1]:30;
+    const v=Math.round(acts.filter(r=>["swim","bike"].includes(sportKind(r))).reduce((a,r)=>a+(+r.sec||0),0)/60);parts.push({n:/swim/i.test(d.title)&&!/bike/i.test(d.title)?"Swim":/bike|ride/i.test(d.title)&&!/swim/i.test(d.title)?"Bike":"Swim or bike",v,t,u:"min",f:Math.min(1,v/t),c:v+'<small>/ '+t+' min</small>'});}
+  const k=gymFor(d.date);if(k){const ex=(TEMPLATES[k]&&TEMPLATES[k].ex||[]).length||5;let dn=gymDoneOn(d.date)?ex:0;const dr=d.date===TODAY&&gymDraft();
+    if(!dn&&dr)dn=dr.ex.filter(e=>e.sets.length&&e.sets.every(z=>z.done)).length;parts.push({n:"Gym",v:dn,t:ex,u:"",f:Math.min(1,dn/ex),c:dn+'<small>/ '+ex+' exercises</small>'});}
+  if(!parts.length)return {f:0,rest:1,parts};
+  const f=parts.reduce((a,x)=>a+x.f,0)/parts.length;return {f,parts};}
+
 function sessHero(d,label){const z=sessZone(d),zone=z==="race"?null:zoneByKey(z==="x"?"st":z),st=status(d),done=st==="done";
   const r=done?Object.values(S.runs).filter(x=>x.date===d.date&&isRun(x)).reduce((a,x)=>a+(+x.km||0),0):0;
-  const frac=done?1:(+d.km?0.12:0);
-  const centre=done?'<span class="hd-w"><b>'+(r?r.toFixed(1):'✓')+'</b><small>'+(r?'km done':'done')+'</small></span>':'<span class="hd-dot"></span>';
+  const R=dayRing(d);if(done&&R.parts[0]&&R.parts[0].n==="Run")R.parts[0].f=Math.max(R.parts[0].f,(R.parts[0].v/R.parts[0].t)>=0.9?1:R.parts[0].f);if(R.parts.length)R.f=R.parts.reduce((a,x)=>a+x.f,0)/R.parts.length;const closed=!R.rest&&R.f>=0.999,frac=R.rest?0:Math.max(R.f,0);
+  const main=R.parts[0];
+  const centre=R.rest?'<span class="hd-w"><b>Rest</b><small>recover</small></span>':closed?'<span class="hd-w white"><b>✓</b><small>closed</small></span>':(R.f>0?'<span class="hd-w"><b>'+Math.round(R.f*100)+'%</b><small>done</small></span>':'<span class="hd-dot"></span>');
+  const legend=R.parts.length?'<div class="ring-l">'+R.parts.map(x=>'<span class="'+(x.f>=0.999?'on':'')+'"><i>'+(x.f>=0.999?'✓':'')+'</i>'+x.n+' <b>'+x.v+(x.u==='km'&&x.v%1?'':'')+'</b>/'+x.t+(x.u?' '+x.u:'')+'</span>').join("")+'</div>':'';
   const old=sessionCard(d,weekOf(d.date),label).replace('<section class="dk pad z-'+z+'">','<div class="sh-old">').replace(/<\/section>$/,'</div>');
   const pace=zone&&+d.km?esc(zone.txt).replace(/\s*\/km$/,'')+' /km':(KLABEL[d.kind]||d.kind);
   const pf=d.date===TODAY&&!done&&+d.km?painFlag():null;
@@ -1295,9 +1352,9 @@ function sessHero(d,label){const z=sessZone(d),zone=z==="race"?null:zoneByKey(z=
     '<div class="sh-was">Was: '+esc(d.title)+' · '+d.km+' km</div></section>';}
   return '<section class="dk shero z-'+z+'">'+
     '<div class="sh-t">'+esc(label)+' · '+esc(d.title)+(+d.km&&!/km/.test(d.title)?' '+d.km+' km':'')+'</div><div class="sh-m">'+pace+(zone&&zone.hr&&+d.km?' · '+esc(zone.hr):'')+'</div>'+
-    '<button type="button" class="hd-b" data-shx="1" aria-label="How to run it">'+hatchDial(frac,centre,{start:.86})+'</button>'+
-    '<div class="sh-acts">'+(done?'<button class="pillbtn" data-log="'+d.date+'">'+((S.log[d.date]||{}).rpe||(S.log[d.date]||{}).feelRun?'Done · edit feel':'How did it feel?')+' <i>'+((S.log[d.date]||{}).rpe?'✓':'+')+'</i></button>':(+d.km?'<button class="pillbtn" data-log="'+d.date+'">Log run <i>+</i></button>':''))+'</div>'+
-    '<button type="button" class="sh-more" data-shx="1">'+(UI.shOpen?'Hide details':'How to run it')+'</button>'+
+    '<button type="button" class="hd-b" data-shx="1" aria-label="Details">'+hatchDial(frac,centre,{track:1})+'</button>'+legend+
+    '<div class="sh-acts">'+(done?'<button class="pillbtn" data-log="'+d.date+'">'+((S.log[d.date]||{}).rpe||(S.log[d.date]||{}).feelRun?'Done · edit feel':'How did it feel?')+' <i>'+((S.log[d.date]||{}).rpe?'✓':'+')+'</i></button>':(+d.km?'<button class="pillbtn" data-log="'+d.date+'">Log run <i>+</i></button>':R.parts.length&&R.parts[0].n!=="Gym"&&!closed?'<button class="pillbtn" data-log="'+d.date+'">Log '+R.parts[0].n.toLowerCase()+' <i>+</i></button>':''))+'</div>'+
+    '<button type="button" class="sh-more" data-shx="1">'+(UI.shOpen?'Hide details':(+d.km?'How to run it':'Details'))+'</button>'+
     (UI.shOpen?old:'')+'</section>';}
 function tilesRow(date){const t=protTarget(),P=protDay(date),k=gymFor(date);
   const pt='<div class="tile t-pink" data-tab="meals" role="button" tabindex="0"><span class="tl-l">Protein</span><span class="tl-add" data-pquick="1" role="button" aria-label="Add protein">+</span><span class="tl-dots">'+dotBar(P.p/t)+'</span><span class="tl-n"><b>'+Math.round(P.p)+'</b> / '+t+' g</span></div>';
