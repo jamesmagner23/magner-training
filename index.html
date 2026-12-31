@@ -1754,7 +1754,7 @@ function acts0(d){const out=[];const acts=Object.values(S.runs).filter(r=>r.date
   if(!hasGym&&(gymDoneOn(d)||lifts().some(l=>l.date===d))){const l=lifts().find(l=>l.date===d);out.push({k:"gym",m:l&&+l.min?+l.min:45});}
   return out;}
 
-const OCOL={gym:"repeating-linear-gradient(135deg,#4F6BFF 0 6px,#6A82FF 6px 12px)",bike:"#F2A27C",swim:"#B8C4FF",other:"#7C8590"};
+const OCOL={gym:"#6E86FF",bike:"#F2A27C",swim:"#B8C4FF",other:"#7C8590"};
 
 /* ===================== This week (merged with week wrap) ===================== */
 const ZN={st:"Easy",rec:"Jogs and recovery",mp:"Marathon pace",lt2:"Threshold",vo2:"VO2",sp:"Speed",race:"Race",x:"Other"};
@@ -1855,10 +1855,10 @@ function effortCard(){
     '<div class="sub" style="margin-top:6px">'+msg+'</div>'+
     '<div class="pf-days">'+c.days.map((v,i)=>{const b=c.by[i]||{},dd=addD(c.mon,i),pl=(dayIndex()[dd]||{}).d,rz=pl&&+pl.km?sessZone(pl):"st",run=b.run||0,oth=v-run;
       const seg=(x,col)=>x>0?'<i style="height:'+Math.max(3,x/dmax*54)+'px;background:'+col+'"></i>':'';
-      return '<span class="'+(i===td?'td':'')+'"><span class="stk">'+(v?seg(oth,'repeating-linear-gradient(135deg,#4F6BFF 0 6px,#6A82FF 6px 12px)')+seg(run,'var(--z-'+(rz==="race"?"mp":rz==="x"?"st":rz)+')'):'<i style="height:2px;background:var(--line2)"></i>')+'</span><em>'+dl[i]+'</em></span>';}).join("")+'</div>'+
+      return '<span class="'+(i===td?'td':'')+'"><span class="stk">'+(v?seg(oth,'#6E86FF')+seg(run,'var(--z-'+(rz==="race"?"mp":rz==="x"?"st":rz)+')'):'<i style="height:2px;background:var(--line2)"></i>')+'</span><em>'+dl[i]+'</em></span>';}).join("")+'</div>'+
     '<div class="wlegend" style="margin-top:8px">'+(()=>{const zs={};c.days.forEach((v,i)=>{const b=c.by[i]||{};if(!b.run)return;const pl=(dayIndex()[addD(c.mon,i)]||{}).d;let z=pl&&+pl.km?sessZone(pl):"st";if(z==="x")z="st";zs[z]=(zs[z]||0)+b.run;});
       const oth=c.days.reduce((a,v,i)=>a+v-((c.by[i]||{}).run||0),0);
-      return Object.keys(ZN).filter(k=>zs[k]).map(k=>'<span class="wl"><i style="background:var(--z-'+(k==="race"?"mp":k)+')"></i>'+ZN[k]+' <b>'+Math.round(zs[k])+'</b></span>').join("")+(oth>1?'<span class="wl"><i style="background:repeating-linear-gradient(135deg,#4F6BFF 0 6px,#6A82FF 6px 12px)"></i>Gym and other <b>'+Math.round(oth)+'</b></span>':'');})()+'</div>'+
+      return Object.keys(ZN).filter(k=>zs[k]).map(k=>'<span class="wl"><i style="background:var(--z-'+(k==="race"?"mp":k)+')"></i>'+ZN[k]+' <b>'+Math.round(zs[k])+'</b></span>').join("")+(oth>1?'<span class="wl"><i style="background:#6E86FF"></i>Gym and other <b>'+Math.round(oth)+'</b></span>':'');})()+'</div>'+
     '<div class="sub" style="margin:10px 0 4px">Past 12 weeks · green band is your normal range · green dot in range, red above, blue below</div>'+
     areaChart(ws.map(w=>({v:w.t})),wkLabels(ws.map(w=>w.mon)),{band:ws.map(w=>w.band||null),bandCol:'rgba(42,157,111,.14)',join:1,dotFn:i=>{const w=ws[i];if(!w.band)return 'var(--ink3)';return w.t>w.band[1]?'var(--bad)':w.t<w.band[0]?'var(--accent)':'var(--good)';},unit:'',step:100,min:200,aria:'Weekly effort against your range'})+
     '<div class="sub" style="margin-top:6px">Effort is training stress from every session, runs and gym, scored from time and heart rate.</div></section>';
