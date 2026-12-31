@@ -1190,6 +1190,12 @@ html.lite .gbar{color:#5a6a00;background:rgba(90,106,0,.1)}html.lite .gbar butto
 .lg-rest{background:#DDF26A!important;color:#000!important;box-shadow:0 10px 30px rgba(0,0,0,.5)!important;z-index:5}.lg-rest button{color:rgba(0,0,0,.65)!important;font-weight:600}
 .toast{background:#fff!important;color:#000!important}
 html.lite .lg-undo{background:rgba(0,0,0,.06)!important}
+
+/* explicit fixes for light-on-light controls */
+.fs-q button,.qa-sp button,.pq-b,.wk-row,.f7-d{background:rgba(255,255,255,.07)!important;color:var(--ink)!important;border:1px solid rgba(255,255,255,.1)!important}
+.fs-q button[aria-pressed=true],.qa-sp button[aria-pressed=true]{background:#DDF26A!important;color:#000!important;border-color:#DDF26A!important}
+.tpl.main,.prb,.tick[aria-pressed=true],.fab{color:#000!important}
+html.lite .fs-q button,html.lite .qa-sp button,html.lite .pq-b,html.lite .wk-row,html.lite .f7-d{background:rgba(0,0,0,.05)!important;border-color:rgba(0,0,0,.08)!important}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1217,6 +1223,24 @@ if("serviceWorker" in navigator){let _rl=false;navigator.serviceWorker.addEventL
 (function(){
 "use strict";
 let RACE_DATE="2027-04-18", RACE_NAME="Ballarat";
+/* ===== Contrast guard: after every draw, any text too close to its background flips to black or white ===== */
+(function(){const parse=c=>{const m=(c||"").match(/[\d.]+/g);if(!m)return null;return {r:+m[0],g:+m[1],b:+m[2],a:m[3]==null?1:+m[3]};};
+ const lum=({r,g,b})=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
+ const mix=(top,bot)=>({r:top.r*top.a+bot.r*(1-top.a),g:top.g*top.a+bot.g*(1-top.a),b:top.b*top.a+bot.b*(1-top.a),a:1});
+ function bgOf(el){const stack=[];let e=el;while(e&&e.nodeType===1){const cs=getComputedStyle(e);if(cs.backgroundImage&&cs.backgroundImage!=="none")return null;const c=parse(cs.backgroundColor);if(c&&c.a>0){stack.push(c);if(c.a>=.95)break;}e=e.parentElement;}
+   let base=document.documentElement.classList.contains("lite")?{r:239,g:238,b:234,a:1}:{r:0,g:0,b:0,a:1};for(let i=stack.length-1;i>=0;i--)base=mix(stack[i],base);return base;}
+ function fix(root){if(!root)return;const els=root.querySelectorAll("button,a,span,b,strong,i,em,small,label,p,div,h1,h2,h3,td,th,input,textarea,select,summary");
+   for(const el of els){const tag=el.tagName;const field=tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT";
+     if(!field){let own=false;for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){own=true;break;}}if(!own)continue;}
+     if(!el.offsetWidth&&!el.offsetHeight)continue;const cs=getComputedStyle(el);const fg=parse(cs.color);if(!fg||fg.a<.25||+cs.opacity<.2)continue;
+     const bg=bgOf(el);if(!bg)continue;const a=lum(mix(fg,bg)),b=lum(bg);const cr=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+     if(cr<2.3){const c=b>.45?"#111111":"#ffffff";el.style.setProperty("color",c,"important");if(field)el.style.setProperty("-webkit-text-fill-color",c,"important");FX.push(el);}}}
+ let FX=[];
+ let q=0;const run=()=>{q=0;FX.forEach(el=>{el.style.removeProperty("color");el.style.removeProperty("-webkit-text-fill-color");});FX=[];fix(document.getElementById("app"));fix(document.getElementById("sheetRoot"));fix(document.querySelector(".top"));};
+ const sch=()=>{if(!q)q=requestAnimationFrame(run);};
+ const mo=new MutationObserver(sch);["app","sheetRoot"].forEach(id=>{const n=document.getElementById(id);if(n)mo.observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","class"]});});
+ window.__contrastFix=run;})();
+
 {const nw=document.querySelector(".navw");if(nw)document.body.appendChild(nw);}
 /* Supabase */
 const SB=window.supabase.createClient("https://fmhewjrhcinxeyixjizj.supabase.co","sb_publishable_kAJ0h0WZ1y2v5MvK4rU0lA_Ug2_ioJk",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"implicit"}});
