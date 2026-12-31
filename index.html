@@ -1171,6 +1171,19 @@ html.lite .gbar{color:#5a6a00;background:rgba(90,106,0,.1)}html.lite .gbar butto
 .mus-fig{margin:6px -18px 0}.mus-fb{display:flex;justify-content:space-around;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);margin:2px 0 10px}
 #musCard .fm-fig img{background:#000}
 .mus-fig{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 10%,#000 90%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 10%,#000 90%,transparent 100%)}
+
+.mobc{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:10px 12px;align-items:center;padding:16px;border-radius:26px;background:var(--P-sage);color:#fff;margin-top:12px}
+.mobc.done{background:var(--soft1);color:var(--ink)}.mobc .tl-l{display:block}.mobc b{display:block;font-size:18px;font-weight:500;margin-top:2px}.mb-s{font-size:12.5px;opacity:.8}
+.mobc .pillbtn{grid-row:1;grid-column:2}.mb-dots{grid-column:1/-1;display:flex;gap:4px}.mb-dots i{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.25)}.mb-dots i.on{background:#DDF26A}
+.mobp{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.mp-top{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:13px;color:var(--ink3);gap:8px}
+.mp-bar{display:flex;gap:3px;width:100%;margin:12px 0 6px}.mp-bar i{height:4px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.mp-bar u{display:block;height:100%;background:#DDF26A;text-decoration:none}
+.mp-img{width:min(78vw,360px);aspect-ratio:1;border-radius:28px;overflow:hidden;margin-top:6px;background:#000}.mp-img img{width:100%;height:100%;object-fit:cover;display:block}
+.mp-n{font-size:24px;font-weight:500;margin-top:12px;text-align:center}.mp-side{font-size:12.5px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);margin-top:6px}.mp-side.two{background:#DDF26A;color:#000}
+.mp-t{font-family:var(--dots);font-weight:800;font-size:76px;line-height:1;margin-top:8px;letter-spacing:.03em}
+.mp-c{font-size:14.5px;line-height:1.45;text-align:center;max-width:420px;margin-top:10px;color:#e8e8ea}.mp-w{font-size:12.5px;line-height:1.4;text-align:center;max-width:420px;margin-top:8px;color:var(--ink3)}
+.mp-ctl{display:flex;gap:18px;align-items:center;margin-top:auto;padding-top:16px}.mp-ctl button{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:26px}.mp-ctl .mp-pp{width:76px;height:76px;background:#fff;color:#000;font-size:22px}
+.mobp.fin{justify-content:center;gap:10px}.mp-done{width:96px;height:96px;border-radius:50%;background:#DDF26A;color:#000;font-size:44px;display:grid;place-items:center}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1456,6 +1469,7 @@ function dayRing(d){const acts=Object.values(S.runs).filter(r=>r.date===d.date),
     const v=Math.round(acts.filter(r=>["swim","bike"].includes(sportKind(r))).reduce((a,r)=>a+(+r.sec||0),0)/60);parts.push({n:/swim/i.test(d.title)&&!/bike/i.test(d.title)?"Swim":/bike|ride/i.test(d.title)&&!/swim/i.test(d.title)?"Bike":"Swim or bike",v,t,u:"min",f:Math.min(1,v/t),c:v+'<small>/ '+t+' min</small>'});}
   const k=gymFor(d.date);if(k){const ex=(TEMPLATES[k]&&TEMPLATES[k].ex||[]).length||5;let dn=gymDoneOn(d.date)?ex:0;const dr=d.date===TODAY&&gymDraft();
     if(!dn&&dr)dn=dr.ex.filter(e=>e.sets.length&&e.sets.every(z=>z.done)).length;parts.push({n:"Gym",v:dn,t:ex,u:"",f:Math.min(1,dn/ex),c:dn+'<small>/ '+ex+' exercises</small>'});}
+  if(d.date<=TODAY&&d.date>="2027-01-01"){const md=mobDone(d.date);parts.push({n:"Mobility",v:md?10:0,t:10,u:"min",f:md?1:0});}
   if(!parts.length)return {f:0,rest:1,parts};
   const f=parts.reduce((a,x)=>a+x.f,0)/parts.length;return {f,parts};}
 
@@ -1500,6 +1514,49 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   else if(t.dataset.rcx){UI.rcOpen=!UI.rcOpen;render();}
   else if(t.dataset.shx){UI.shOpen=!UI.shOpen;render();}});
 
+/* ===== Daily mobility (10 min) ===== */
+const MOB=[
+ {n:"Cat-cow",d:45,c:"Slow, 8 reps. Round the whole spine up, then let the chest drop and look forward. Breathe out as you round.",w:"Wakes up the spine segment by segment. Gentle on your L3 history."},
+ {n:"World's greatest stretch",d:90,side:1,c:"Long lunge, back knee up. Elbow to the inside of the front foot, then rotate that arm to the sky. 5 slow reps each side.",w:"Hip flexor, hamstring, groin and upper back in one move. The best single drill for runners' hips and posture."},
+ {n:"90/90 hip switches",d:60,c:"Sit tall in 90/90. Rotate both knees to the other side without using your hands if you can. Slow, about 8 each way.",w:"Hip internal and external rotation, which running at one pace never trains and stiff hips borrow from the knees and back."},
+ {n:"Half-kneeling hip flexor",d:60,side:1,c:"Back knee down, tuck the pelvis, squeeze the back glute, then shift forward an inch. Arm overhead. 30 s each side.",w:"Restores hip extension, the push-off range that sitting all day steals and that drives your stride."},
+ {n:"Knee to wall",d:60,side:1,c:"Foot a hand's length from the wall, heel down. Drive the knee over the toes to touch the wall, 10 reps each side. Move the foot back as it gets easy.",w:"Ankle dorsiflexion. Stiff ankles are linked to calf, Achilles and midfoot overload, your exact history."},
+ {n:"Leg raise floss",d:60,side:1,c:"On your back, one leg straight up with the foot pulled toward you, lower with control. 8 each side. Stop if the foot tingles.",w:"Moves the hamstring and the nerve that runs down to the foot together, without the long static hold."},
+ {n:"Hip airplane",d:60,side:1,c:"Stand on one leg, hinge until the body is level, then slowly rotate the pelvis open and closed. 4 reps each side, hold a wall if needed.",w:"Single-leg balance and glute control, the job your hip does on every landing at marathon pace."},
+ {n:"Short foot",d:45,c:"Standing, toes long and relaxed. Pull the ball of the foot toward the heel to lift the arch. 5 s holds, both feet.",w:"Strengthens the small muscles that hold up the midfoot arch. Foot strengthening has cut running injuries in trials."},
+ {n:"Thread the needle",d:60,side:1,c:"On hands and knees, reach one arm under, then rotate it up to the ceiling and follow it with your eyes. 5 each side.",w:"Upper back rotation for arm swing and breathing late in a run, and takes load off the lower back."},
+ {n:"Deep squat hold",d:60,c:"Heels down, hips low, elbows pushing knees out. Breathe slowly through the nose. Hold a post if you need to.",w:"Hips, knees and ankles through full range under bodyweight, and a calm finish."}];
+function mobDone(d){return !!((S.log[d]||{}).mob);}
+function mobStreak(){let n=0,d=mobDone(TODAY)?TODAY:addD(TODAY,-1);while(mobDone(d)){n++;d=addD(d,-1);}return n;}
+function mobCard(date){if(date!==TODAY)return "";const done=mobDone(TODAY),st=mobStreak();
+  return '<section class="mobc'+(done?' done':'')+'"><div class="mb-l"><span class="tl-l">Mobility · 10 min</span><b>'+(done?'Done today':'10 moves, every day')+'</b><span class="mb-s">'+(st?st+' day streak':'Start your streak today')+'</span></div>'+
+   '<div class="mb-dots">'+MOB.map((_,i)=>'<i class="'+(done?'on':'')+'"></i>').join("")+'</div>'+
+   (done?'<button type="button" class="pillbtn ghost" data-mob="1">Again</button>':'<button type="button" class="pillbtn" data-mob="1">Start <i>▶</i></button>')+'</section>';}
+let MP=null;
+function mobBeep(f,ms){try{MP.ac=MP.ac||new (window.AudioContext||window.webkitAudioContext)();const o=MP.ac.createOscillator(),g=MP.ac.createGain();o.frequency.value=f;o.connect(g);g.connect(MP.ac.destination);g.gain.setValueAtTime(.18,MP.ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,MP.ac.currentTime+ms/1000);o.start();o.stop(MP.ac.currentTime+ms/1000);}catch(e){}}
+function mobOpen(){MP={i:0,left:MOB[0].d,run:true,t:null};try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>MP.lock=l).catch(()=>{});}catch(e){}mobBeep(660,120);mobDraw();MP.t=setInterval(mobTick,1000);}
+function mobTick(){if(!MP||!MP.run)return;MP.left--;const m=MOB[MP.i];
+  if(m.side&&MP.left===Math.floor(m.d/2)){mobBeep(880,160);MP.flash=1;}
+  if(MP.left<=3&&MP.left>0)mobBeep(520,80);
+  if(MP.left<=0){if(MP.i>=MOB.length-1){mobFinish();return;}MP.i++;MP.left=MOB[MP.i].d;MP.flash=0;mobBeep(660,180);}
+  mobDraw();}
+function mobDraw(){const m=MOB[MP.i],r=document.getElementById("sheetRoot"),half=m.side&&MP.left<=Math.floor(m.d/2);
+  const tot=MOB.reduce((a,x)=>a+x.d,0),done=MOB.slice(0,MP.i).reduce((a,x)=>a+x.d,0)+(m.d-MP.left);
+  r.innerHTML='<div class="mobp"><div class="mp-top"><button type="button" class="pillbtn ghost" data-mobx="close">Close</button><span>'+(MP.i+1)+' of '+MOB.length+'</span><span>'+Math.ceil((tot-done)/60)+' min left</span></div>'+
+   '<div class="mp-bar">'+MOB.map((x,i)=>'<i style="flex:'+x.d+'"><u style="width:'+(i<MP.i?100:i>MP.i?0:Math.round((m.d-MP.left)/m.d*100))+'%"></u></i>').join("")+'</div>'+
+   '<div class="mp-img"><img src="mob/'+(MP.i+1)+'.jpg" alt=""></div>'+
+   '<div class="mp-n">'+esc(m.n)+'</div>'+(m.side?'<div class="mp-side'+(half?' two':'')+'">'+(half?'Switch: second side':'First side')+'</div>':'')+
+   '<div class="mp-t">'+Math.floor(MP.left/60)+':'+String(MP.left%60).padStart(2,"0")+'</div>'+
+   '<div class="mp-c">'+esc(m.c)+'</div><div class="mp-w">'+esc(m.w)+'</div>'+
+   '<div class="mp-ctl"><button type="button" data-mobx="prev" aria-label="Previous">‹</button><button type="button" class="mp-pp" data-mobx="pp" aria-label="'+(MP.run?'Pause':'Play')+'">'+(MP.run?'❚❚':'▶')+'</button><button type="button" data-mobx="next" aria-label="Next">›</button></div></div>';}
+function mobClose(){if(MP){clearInterval(MP.t);try{MP.lock&&MP.lock.release();}catch(e){}}MP=null;document.getElementById("sheetRoot").innerHTML="";render();}
+async function mobFinish(){clearInterval(MP.t);mobBeep(880,250);setTimeout(()=>mobBeep(1100,300),260);
+  const doc=Object.assign({},S.log[TODAY]||{date:TODAY},{date:TODAY,mob:1});S.log[TODAY]=doc;try{await S.db.doc("log/"+TODAY).set(doc);}catch(e){}
+  document.getElementById("sheetRoot").innerHTML='<div class="mobp fin"><div class="mp-done">✓</div><div class="mp-n">Mobility done</div><div class="mp-c">'+mobStreak()+' day streak. Same time tomorrow.</div><button type="button" class="pillbtn" data-mobx="close">Close</button></div>';try{MP.lock&&MP.lock.release();}catch(e){}MP=null;}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mob],[data-mobx]");if(!b)return;
+  if(b.dataset.mob){mobOpen();return;}const a=b.dataset.mobx;if(a==="close"){mobClose();return;}if(!MP)return;
+  if(a==="pp"){MP.run=!MP.run;if(MP.run)mobBeep(660,80);}else if(a==="next"){if(MP.i>=MOB.length-1){mobFinish();return;}MP.i++;MP.left=MOB[MP.i].d;}else if(a==="prev"){MP.i=Math.max(0,MP.i-1);MP.left=MOB[MP.i].d;}mobDraw();});
+
 function vToday(){
   const ws=weekList(); if(!ws.length)return head("Today","Today")+'<div class="card pad"><div class="empty">'+(S.loaded?"No plan loaded yet.":"Loading your plan")+'</div></div>';
   const idx=dayIndex(); let date=UI.sel&&idx[UI.sel]?UI.sel:TODAY; let w=weekOf(date);
@@ -1516,7 +1573,7 @@ function vToday(){
     heroDate=nx?nx.date:null;hero=sessHero(d,"Today")+(nx?sessionCard(nx,weekOf(nx.date),nx.date===addD(TODAY,1)?"Tomorrow":"Next up"):"");}
   let heroA=hero,heroB="";{const m=hero.indexOf('<section',1);if(heroDate&&m>0){heroA=hero.slice(0,m);heroB=hero.slice(m);}}
   if(date===TODAY)h+=recHero();
-  h+='<div class="today-hero">'+heroA+tilesRow(date)+heroB+'</div>';
+  h+='<div class="today-hero">'+heroA+tilesRow(date)+mobCard(date)+heroB+'</div>';
   h+='<div class="cols two"><div class="stack">';
    let nextCard="";if(next&&next.date!==d.date&&next.date!==heroDate)nextCard='<section class="card pad z-'+sessZone(next)+'" style="border-left:3px solid var(--zc)"><div class="eb acc">Next key session · '+fD(next.date,true)+'</div><h2>'+esc(next.title)+'</h2><div class="sub mono" style="margin-top:4px">'+next.km+' km</div><button class="btn ghost" style="margin-top:12px" data-day="'+next.date+'">View session</button></section>';
   const days7=w.days.length>7?w.days.slice(dayPos(w),dayPos(w)+7):w.days;
