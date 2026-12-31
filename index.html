@@ -1182,7 +1182,7 @@ html.lite .gbar{color:#5a6a00;background:rgba(90,106,0,.1)}html.lite .gbar butto
 .mp-n{font-size:24px;font-weight:500;margin-top:12px;text-align:center}.mp-side{font-size:12.5px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);margin-top:6px}.mp-side.two{background:#DDF26A;color:#000}
 .mp-t{font-family:var(--dots);font-weight:800;font-size:76px;line-height:1;margin-top:8px;letter-spacing:.03em}
 .mp-c{font-size:14.5px;line-height:1.45;text-align:center;max-width:420px;margin-top:10px;color:#e8e8ea}.mp-w{font-size:12.5px;line-height:1.4;text-align:center;max-width:420px;margin-top:8px;color:var(--ink3)}
-.mp-ctl{display:flex;gap:18px;align-items:center;margin-top:auto;padding-top:16px}.mp-ctl button{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:26px}.mp-ctl .mp-pp{width:76px;height:76px;background:#fff;color:#000;font-size:22px}
+.mp-ctl{display:flex;gap:18px;align-items:center;margin-top:auto;padding-top:16px}.mp-ctl button{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:26px}.mp-ctl .mp-pp{width:76px;height:76px;background:#fff;color:#000;font-size:22px}
 .mobp.fin{justify-content:center;gap:10px}.mp-done{width:96px;height:96px;border-radius:50%;background:#DDF26A;color:#000;font-size:44px;display:grid;place-items:center}
 </style>
 
@@ -1531,7 +1531,7 @@ function mobStreak(){let n=0,d=mobDone(TODAY)?TODAY:addD(TODAY,-1);while(mobDone
 function mobCard(date){if(date!==TODAY)return "";const done=mobDone(TODAY),st=mobStreak();
   return '<section class="mobc'+(done?' done':'')+'"><div class="mb-l"><span class="tl-l">Mobility · 10 min</span><b>'+(done?'Done today':'10 moves, every day')+'</b><span class="mb-s">'+(st?st+' day streak':'Start your streak today')+'</span></div>'+
    '<div class="mb-dots">'+MOB.map((_,i)=>'<i class="'+(done?'on':'')+'"></i>').join("")+'</div>'+
-   (done?'<button type="button" class="pillbtn ghost" data-mob="1">Again</button>':'<button type="button" class="pillbtn" data-mob="1">Start <i>▶</i></button>')+'</section>';}
+   (done?'<button type="button" class="pillbtn ghost" data-mob="1">Again</button>':'<button type="button" class="pillbtn" data-mob="1">Start <i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></i></button>')+'</section>';}
 let MP=null;
 function mobBeep(f,ms){try{MP.ac=MP.ac||new (window.AudioContext||window.webkitAudioContext)();const o=MP.ac.createOscillator(),g=MP.ac.createGain();o.frequency.value=f;o.connect(g);g.connect(MP.ac.destination);g.gain.setValueAtTime(.18,MP.ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,MP.ac.currentTime+ms/1000);o.start();o.stop(MP.ac.currentTime+ms/1000);}catch(e){}}
 function mobOpen(){MP={i:0,left:MOB[0].d,run:true,t:null};try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>MP.lock=l).catch(()=>{});}catch(e){}mobBeep(660,120);mobDraw();MP.t=setInterval(mobTick,1000);}
@@ -1548,7 +1548,7 @@ function mobDraw(){const m=MOB[MP.i],r=document.getElementById("sheetRoot"),half
    '<div class="mp-n">'+esc(m.n)+'</div>'+(m.side?'<div class="mp-side'+(half?' two':'')+'">'+(half?'Switch: second side':'First side')+'</div>':'')+
    '<div class="mp-t">'+Math.floor(MP.left/60)+':'+String(MP.left%60).padStart(2,"0")+'</div>'+
    '<div class="mp-c">'+esc(m.c)+'</div><div class="mp-w">'+esc(m.w)+'</div>'+
-   '<div class="mp-ctl"><button type="button" data-mobx="prev" aria-label="Previous">‹</button><button type="button" class="mp-pp" data-mobx="pp" aria-label="'+(MP.run?'Pause':'Play')+'">'+(MP.run?'❚❚':'▶')+'</button><button type="button" data-mobx="next" aria-label="Next">›</button></div></div>';}
+   '<div class="mp-ctl"><button type="button" data-mobx="prev" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="mp-pp" data-mobx="pp" aria-label="'+(MP.run?'Pause':'Play')+'">'+(MP.run?'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>')+'</button><button type="button" data-mobx="next" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>';}
 function mobClose(){if(MP){clearInterval(MP.t);try{MP.lock&&MP.lock.release();}catch(e){}}MP=null;document.getElementById("sheetRoot").innerHTML="";render();}
 async function mobFinish(){clearInterval(MP.t);mobBeep(880,250);setTimeout(()=>mobBeep(1100,300),260);
   const doc=Object.assign({},S.log[TODAY]||{date:TODAY},{date:TODAY,mob:1});S.log[TODAY]=doc;try{await S.db.doc("log/"+TODAY).set(doc);}catch(e){}
