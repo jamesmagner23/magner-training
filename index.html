@@ -1152,6 +1152,16 @@ html.lite body{--soft2:var(--soft1);--soft3:var(--soft1)}
 
 .si-code{font-size:22px!important;letter-spacing:.5em;text-align:center;font-variant-numeric:tabular-nums}
 .code-f{display:flex;gap:8px;margin-top:12px}.code-f .si-code{flex:1;min-width:0}
+
+.fmap{border-radius:30px;background:#0b0c0e;padding:16px 0 14px;margin:0 0 16px;overflow:hidden}
+.fm-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:0 16px}.fm-top h2{font-size:22px;font-weight:500;margin-top:2px}.fm-src{font-size:11.5px;color:var(--ink3);text-align:right;max-width:44%}
+.fm-fig{position:relative;margin-top:6px;aspect-ratio:1168/876}.fm-fig img{display:block;width:100%;height:100%}
+.fm-fig svg{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:color}
+.fm-fig svg.fm-glow{mix-blend-mode:overlay;opacity:.85}
+.fm-leg{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12.5px;color:var(--ink2);margin-top:2px}.fm-leg i{width:92px;height:5px;border-radius:5px;background:linear-gradient(90deg,#8FB8A0,#DDF26A,#F0784A)}
+.fm-msg{text-align:center;font-size:13px;color:var(--ink2);padding:10px 18px 0}
+.fm-t{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:12px 12px 0}.fm-t button{font-size:12.5px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--ink2)}.fm-t button[aria-pressed=true]{background:#fff;color:#000}
+html.lite .fmap{background:#0b0c0e}html.lite .fmap h2{color:#fff!important}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1752,6 +1762,37 @@ function spark(vals,opts){const W=120,H=34,v=vals.filter(x=>x!=null&&isFinite(x)
   let d="",first=true;vals.forEach((x,i)=>{if(x==null||!isFinite(x))return;d+=(first?"M":"L")+X(i).toFixed(1)+","+Y(x).toFixed(1);first=false;});
   const li=vals.map((x,i)=>x!=null?i:-1).filter(i=>i>=0).pop();
   return '<svg class="sp" viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+(opts&&opts.base!=null?'<line x1="2" x2="'+(W-2)+'" y1="'+Y(opts.base)+'" y2="'+Y(opts.base)+'" stroke="var(--line2)" stroke-dasharray="3 3"/>':'')+'<path d="'+d+'" fill="none" stroke="var(--ink2)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="'+X(li)+'" cy="'+Y(vals[li])+'" r="3" fill="var(--accent)"/></svg>';}
+/* ===== Muscle recovery map ===== */
+const FM_TAU={calves:30,quads:32,hamstrings:36,glutes:30,adductors:28,chest:26,back:26,shoulders:22,biceps:20,triceps:20,forearms:16,core:16};
+const FM_CAP={calves:60,quads:60,hamstrings:55,glutes:55,adductors:40,chest:30,back:32,shoulders:28,biceps:22,triceps:22,forearms:20,core:24};
+const FM_SHAPES={front:{shoulders:[[290,235,28,32,0],[480,235,28,32,0]],chest:[[341,252,48,36,0],[429,252,48,36,0]],biceps:[[262,305,17,40,14],[508,305,17,40,-14]],forearms:[[232,383,15,44,22],[538,383,15,44,-22]],core:[[385,345,40,72,0]],adductors:[[370,505,12,52,0],[400,505,12,52,0]],quads:[[343,545,33,88,4],[427,545,33,88,-4]],calves:[[338,712,17,58,0],[432,712,17,58,0]]},
+ back:{back:[[795,232,56,42,0],[795,322,68,62,0]],shoulders:[[712,242,28,32,0],[878,242,28,32,0]],triceps:[[688,305,17,40,-14],[902,305,17,40,14]],forearms:[[652,388,15,44,22],[938,388,15,44,-22]],glutes:[[762,412,34,40,0],[828,412,34,40,0]],hamstrings:[[756,525,28,72,2],[834,525,28,72,-2]],calves:[[752,682,24,62,0],[838,682,24,62,0]]}};
+function fmEvents(){const ev=[],since=addD(TODAY,-5);
+  Object.values(S.runs).filter(r=>r.date>=since&&isRun(r)).forEach(r=>{const st=String(r.start||"");const t=new Date(r.date+"T"+(st.length>=13?st.slice(11,13)+":"+st.slice(13,15):"07:00")).getTime()+(+r.sec||0)*1000;
+    const hr=+r.avgHr||0,hf=hr?Math.max(.4,Math.min(1.5,(hr-115)/35)):.8,L=(+r.km||0)*(.6+hf)*2,el=elevOf(r)/40;
+    ev.push({t,src:"run",m:{calves:L,quads:L*.85+el,hamstrings:L*.6,glutes:L*.55+el*.6,adductors:L*.3,core:L*.15}});});
+  const liftDays={};Object.values(S.lifts||{}).filter(l=>l.date>=since).forEach(l=>{liftDays[l.date]=1;const t=new Date(l.date+"T"+(l.start||"17:00")).getTime()+((+l.min||45)*60000);
+    const m={};(l.ex||[]).forEach(x=>{const e=EXI[x.id]||{p:[],s:[]};const n=doneSets(x).length;const ecc=/nordic/.test(x.id)?1.8:1;
+      (e.p||[]).forEach(k=>m[k]=(m[k]||0)+n*5*ecc);(e.s||[]).forEach(k=>m[k]=(m[k]||0)+n*2.5*ecc);});ev.push({t,src:"gym",m});});
+  Object.keys(S.log).filter(d=>d>=since&&S.log[d].gymDone&&!liftDays[d]).forEach(d=>{const k=gymFor(d),T=k&&TEMPLATES[k];if(!T)return;const m={};
+    T.ex.forEach(([id,sets])=>{const e=EXI[id]||{p:[],s:[]};(e.p||[]).forEach(q=>m[q]=(m[q]||0)+sets*6);(e.s||[]).forEach(q=>m[q]=(m[q]||0)+sets*3);});ev.push({t:new Date(d+"T18:00").getTime(),src:"gym",m});});
+  return ev;}
+function fmAt(ev,at){const F={};Object.keys(FM_TAU).forEach(k=>{let v=0;ev.forEach(e=>{if(e.t>at||!e.m[k])return;v+=e.m[k]*Math.exp(-(at-e.t)/3.6e6/FM_TAU[k]);});F[k]=Math.min(1,v/FM_CAP[k]);});return F;}
+function fmCol(f){const st=[[.12,[143,184,160]],[.5,[221,242,106]],[.85,[240,120,74]]];if(f<=st[0][0])return null;let a=st[0],b=st[1];if(f>st[1][0]){a=st[1];b=st[2];}
+  const u=Math.max(0,Math.min(1,(f-a[0])/(b[0]-a[0])));return 'rgb('+a[1].map((c,i)=>Math.round(c+(b[1][i]-c)*u)).join(",")+')';}
+function fmTimes(){const now=Date.now(),tm=new Date(addD(TODAY,1)+"T07:00").getTime();return [["Now",now],["Tomorrow 7am",tm],["In 36 hours",now+36*3.6e6],["In 2 days",now+48*3.6e6]];}
+function fatigueCard(){const ev=fmEvents(),T=fmTimes(),i=UI.fmT||0,F=fmAt(ev,T[i][1]);
+  let g='';["front","back"].forEach(side=>Object.entries(FM_SHAPES[side]).forEach(([k,arr])=>{const c=fmCol(F[k]);if(!c)return;arr.forEach(([cx,cy,rx,ry,rot])=>{g+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" transform="rotate('+rot+' '+cx+' '+cy+')" fill="'+c+'" opacity="'+(.55+F[k]*.45).toFixed(2)+'"/>';});}));
+  const ks=Object.keys(F).sort((a,b)=>F[b]-F[a]),tired=ks.filter(k=>F[k]>=.35).slice(0,3).map(k=>MUSC[k].toLowerCase()),ready=ks.filter(k=>F[k]<.15).map(k=>MUSC[k].toLowerCase());
+  const last=ev.sort((a,b)=>b.t-a.t)[0];
+  const near=ks.filter(k=>F[k]>=.15&&F[k]<.35).slice(0,3).map(k=>MUSC[k].toLowerCase());const msg=(tired.length?'Most tired: '+tired.join(", ")+'.':near.length?'Nearly there: '+near.join(", ")+'.':'Everything is fresh.')+(ready.length&&tired.length?' Ready to train: '+ready.slice(0,4).join(", ")+(ready.length>4?' and more':'')+'.':'');
+  return '<section class="fmap"><div class="fm-top"><div><span class="tl-l">Muscle recovery</span><h2>'+T[i][0]+'</h2></div><span class="fm-src">'+(last?'From your runs and gym, last 5 days':'No sessions in the last 5 days')+'</span></div>'+
+   '<div class="fm-fig"><img src="body-map.jpg?v=1" alt="" width="1168" height="876" decoding="async"><svg viewBox="0 0 1168 876" aria-hidden="true"><defs><filter id="fmb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs><g filter="url(#fmb)">'+g+'</g></svg><svg class="fm-glow" viewBox="0 0 1168 876" aria-hidden="true"><g filter="url(#fmb)">'+g+'</g></svg></div>'+
+   '<div class="fm-leg"><span>Nearly ready</span><i></i><span>Needs rest</span></div>'+
+   '<div class="fm-msg">'+esc(msg)+'</div>'+
+   '<div class="fm-t">'+T.map((t,j)=>'<button type="button" data-fmt="'+j+'" aria-pressed="'+(j===i)+'">'+t[0]+'</button>').join("")+'</div></section>';}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-fmt]");if(!b)return;UI.fmT=+b.dataset.fmt;render();});
+
 function recTrendCard(){
   const lk=Object.keys(S.sleep||{}).sort().pop(), stale=!lk||lk<addD(TODAY,-1);
   const staleH=stale?'<div class="stale-n">'+(lk?'No Oura data since '+fD(lk,true)+'. Check the ring is charged and synced in the Oura app.':'No Oura data yet.')+'</div>':'';
@@ -1780,7 +1821,7 @@ function bloodsRow(){
   return '<button type="button" class="card pad bl-row" data-tab="bloods"><span><span class="eb">Blood tests</span><b>'+ds.length+' tests · last '+fD(last)+(fl?' · '+fl+' flagged':'')+'</b><span class="sub">Results, trends and what changed</span></span><span class="r">›</span></button>';
 }
 function vBody(){
-  let h='<div class="thead"><h1>Body</h1></div>';
+  let h='<div class="thead"><h1>Body</h1></div>'+fatigueCard();
   h+='<div class="cols two"><div class="stack">'+recTrendCard()+tiredCard()+'</div><div class="stack">'+niggleCard()+weightCard()+bloodsRow()+'</div></div>';
   return h;
 }

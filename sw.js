@@ -1,6 +1,6 @@
 /* Stacking service worker: app opens from cache instantly, updates in the background. Data is live from Supabase. */
-const CACHE = "mt-v94";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "mt-v95";
+const SHELL = ["./", "index.html", "body-map.jpg", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 const CDN = /^(https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase|https:\/\/fonts\.(googleapis|gstatic)\.com|https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet)/;
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "mt-cdn").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
