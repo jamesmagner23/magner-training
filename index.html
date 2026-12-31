@@ -1167,6 +1167,10 @@ html.lite .fmap{background:#0b0c0e}html.lite .fmap h2{color:#fff!important}
 .gbar button{font-size:12.5px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff}
 body.guest #fab,body.guest [data-tab="settings"],body.guest [data-tab="coach"],body.guest [data-tab="bloods"],body.guest .bl-link,body.guest .tl-add,body.guest .gt-tick,body.guest [data-feel],body.guest .rh-feel{display:none!important}
 html.lite .gbar{color:#5a6a00;background:rgba(90,106,0,.1)}html.lite .gbar button{background:rgba(0,0,0,.06);color:#141416}
+
+.mus-fig{margin:6px -18px 0}.mus-fb{display:flex;justify-content:space-around;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);margin:2px 0 10px}
+#musCard .fm-fig img{background:#000}
+.mus-fig{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 10%,#000 90%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 10%,#000 90%,transparent 100%)}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -3394,33 +3398,11 @@ function lastFor(id,before){const ls=lifts().filter(l=>!before||l.id!==before).r
 function prsBefore(id,date,sid){let best=0;lifts().forEach(l=>{if(l.id===sid||l.date>date)return;(l.ex||[]).forEach(x=>{if(x.id!==id)return;doneSets(x).forEach(st=>{best=Math.max(best,e1rm(st.w,st.r));});});});return best;}
 
 /* ---- muscle map ---- */
-function bodySvg(mus,opt){opt=opt||{};const max=Math.max(1,...Object.values(mus||{}));
-  const f=m=>{const v=(mus||{})[m]||0;return v?'fill="var(--accent)" fill-opacity="'+(0.22+0.78*v/max).toFixed(2)+'"':'fill="var(--mbase)"';};
-  const tag=(m,shape)=>shape.replace("/>",' '+f(m)+'><title>'+MUSC[m]+(mus&&mus[m]?' · '+(+mus[m]).toFixed(1).replace(/\.0$/,"")+' sets':'')+'</title></'+shape.match(/^<(\w+)/)[1]+'>');
-  const sil='fill="none" stroke="var(--mline)" stroke-width="1.2"';
-  const outline=x=>'<g transform="translate('+x+',0)"><circle cx="60" cy="18" r="12" '+sil+'/><path d="M45 34 Q60 40 75 34 L92 46 L104 106 L98 140 M28 46 L16 106 L22 140 M45 34 L28 46 M75 34 L92 46 M40 140 L36 290 M80 140 L84 290 M40 140 L80 140" '+sil+'/></g>';
-  const front=(x)=>'<g transform="translate('+x+',0)">'+
-    tag("shoulders",'<ellipse cx="34" cy="52" rx="10" ry="9"/>')+tag("shoulders",'<ellipse cx="86" cy="52" rx="10" ry="9"/>')+
-    tag("chest",'<rect x="43" y="46" width="16" height="24" rx="6"/>')+tag("chest",'<rect x="61" y="46" width="16" height="24" rx="6"/>')+
-    tag("biceps",'<ellipse cx="27" cy="78" rx="6" ry="14"/>')+tag("biceps",'<ellipse cx="93" cy="78" rx="6" ry="14"/>')+
-    tag("forearms",'<ellipse cx="21" cy="111" rx="5" ry="15"/>')+tag("forearms",'<ellipse cx="99" cy="111" rx="5" ry="15"/>')+
-    tag("core",'<rect x="47" y="74" width="26" height="54" rx="8"/>')+
-    tag("quads",'<ellipse cx="47" cy="178" rx="10" ry="32"/>')+tag("quads",'<ellipse cx="73" cy="178" rx="10" ry="32"/>')+
-    tag("adductors",'<ellipse cx="56.5" cy="166" rx="3.6" ry="20"/>')+tag("adductors",'<ellipse cx="63.5" cy="166" rx="3.6" ry="20"/>')+
-    '<ellipse cx="46" cy="246" rx="7" ry="26" fill="var(--mbase)"/><ellipse cx="74" cy="246" rx="7" ry="26" fill="var(--mbase)"/>'+
-    '<circle cx="60" cy="18" r="11" fill="var(--mbase)"/>'+
-    '<text x="60" y="300" text-anchor="middle">FRONT</text></g>';
-  const back=(x)=>'<g transform="translate('+x+',0)">'+
-    tag("back",'<path d="M44 44 L60 40 L76 44 L80 96 L60 112 L40 96 Z"/>')+tag("back",'<rect x="50" y="112" width="20" height="16" rx="5"/>')+
-    tag("shoulders",'<ellipse cx="34" cy="52" rx="10" ry="9"/>')+tag("shoulders",'<ellipse cx="86" cy="52" rx="10" ry="9"/>')+
-    tag("triceps",'<ellipse cx="27" cy="78" rx="6" ry="14"/>')+tag("triceps",'<ellipse cx="93" cy="78" rx="6" ry="14"/>')+
-    tag("forearms",'<ellipse cx="21" cy="111" rx="5" ry="15"/>')+tag("forearms",'<ellipse cx="99" cy="111" rx="5" ry="15"/>')+
-    tag("glutes",'<ellipse cx="50" cy="144" rx="11" ry="12"/>')+tag("glutes",'<ellipse cx="70" cy="144" rx="11" ry="12"/>')+
-    tag("hamstrings",'<ellipse cx="48" cy="188" rx="9.5" ry="27"/>')+tag("hamstrings",'<ellipse cx="72" cy="188" rx="9.5" ry="27"/>')+
-    tag("calves",'<ellipse cx="47" cy="244" rx="8" ry="22"/>')+tag("calves",'<ellipse cx="73" cy="244" rx="8" ry="22"/>')+
-    '<circle cx="60" cy="18" r="11" fill="var(--mbase)"/>'+
-    '<text x="60" y="300" text-anchor="middle">BACK</text></g>';
-  return '<svg class="bodymap" viewBox="0 0 260 306" role="img" aria-label="Muscles worked, darker means more sets">'+front(4)+back(136)+'</svg>';}
+function bodySvg(mus,opt){mus=mus||{};const max=Math.max(1,...Object.values(mus));
+  const col=f=>{const a=[143,184,160],b=[221,242,106];return 'rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*f)).join(",")+')';};let g='';
+  ["front","back"].forEach(side=>Object.entries(FM_SHAPES[side]).forEach(([k,arr])=>{const v=mus[k]||0;if(!v)return;const f=v/max;
+    arr.forEach(([cx,cy,rx,ry,rot])=>{g+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" transform="rotate('+rot+' '+cx+' '+cy+')" fill="'+col(f)+'" opacity="'+(.45+.55*f).toFixed(2)+'"><title>'+MUSC[k]+' · '+(+v).toFixed(1).replace(/\.0$/,"")+' sets</title></ellipse>';});}));
+  return '<div class="fm-fig mus-fig"><img src="body-map.jpg?v=1" alt="" width="1168" height="876" decoding="async"><svg viewBox="0 0 1168 876" aria-hidden="true"><defs><filter id="fmb2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs><g filter="url(#fmb2)">'+g+'</g></svg><svg class="fm-glow" viewBox="0 0 1168 876" aria-hidden="true"><g filter="url(#fmb2)">'+g+'</g></svg></div><div class="mus-fb"><span>Front</span><span>Back</span></div>';}
 function splitBar(mus){const u=UPPER.reduce((a,m)=>a+(mus[m]||0),0),l=LOWER.reduce((a,m)=>a+(mus[m]||0),0),c=mus.core||0,t=u+l+c||1;
   const seg=(v,cls,lab)=>v?'<i class="'+cls+'" style="width:'+(v/t*100).toFixed(1)+'%"></i>':'';
   return '<div class="ulbar">'+seg(u,"u")+seg(l,"l")+seg(c,"c")+'</div><div class="ullab"><span><i class="u"></i>Upper '+Math.round(u/t*100)+'%</span><span><i class="l"></i>Lower '+Math.round(l/t*100)+'%</span><span><i class="c"></i>Core '+Math.round(c/t*100)+'%</span></div>';}
