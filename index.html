@@ -1149,6 +1149,9 @@ html.lite body{--soft2:var(--soft1);--soft3:var(--soft1)}
 .note1{background:var(--P-duo)!important}
 .eng-bar i{background:linear-gradient(90deg,#9dbfac,#5f8a74)!important}
 .ptoday{background:var(--P-coral)!important}.gtoday{background:var(--P-blue)!important}.rc{background:var(--P-sage)!important}
+
+.si-code{font-size:22px!important;letter-spacing:.5em;text-align:center;font-variant-numeric:tabular-nums}
+.code-f{display:flex;gap:8px;margin-top:12px}.code-f .si-code{flex:1;min-width:0}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1159,9 +1162,9 @@ html.lite body{--soft2:var(--soft1);--soft3:var(--soft1)}
   <div class="navw"><nav class="nav" id="nav" aria-label="Sections"></nav></div>
 </header>
 <section class="signin" id="signin" hidden><div class="card pad"><span class="mark" aria-hidden="true" style="display:block;margin-bottom:14px"></span><div class="eb acc">Stacking</div><h1 style="margin-top:6px">Sign in</h1>
-<form id="siPwF"><div class="field"><label for="siE">Email</label><input id="siE" type="email" autocomplete="username" inputmode="email" required placeholder="you@example.com"></div><div class="field"><label for="siP">Password</label><input id="siP" type="password" autocomplete="current-password" placeholder="Your password"></div><button class="btn block" style="margin-top:14px" id="siPwGo" type="submit">Sign in</button></form>
+<form id="siPwF"><div class="field"><label for="siE">Email</label><input id="siE" type="email" autocomplete="username" inputmode="email" required placeholder="you@example.com"></div><div class="field"><label for="siP">Login code</label><input id="siP" class="si-code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="current-password" placeholder="••••••"></div><button class="btn block" style="margin-top:14px" id="siPwGo" type="submit">Sign in</button></form>
 <div class="sub" id="siMsg" style="margin-top:12px"></div>
-<div class="hr"></div><div class="eb">First time, or no password yet</div><div class="sub" style="margin-top:6px">Tap below, then tap Log In in the email (don't press and hold). It opens in Safari, signs you in there and asks you to set a password. Then come back to the home screen app and sign in with it.</div><button class="btn ghost block" id="siLink" type="button" style="margin-top:10px">Email me a sign-in link</button></div></section>
+<div class="hr"></div><div class="eb">No code yet</div><div class="sub" style="margin-top:6px">Tap below and tap Log In in the email. It opens in Safari and asks you to pick a 6-digit code. Then come back here and enter it.</div><button class="btn ghost block" id="siLink" type="button" style="margin-top:10px">Email me a sign-in link</button></div></section>
 <main class="wrap" id="app"><div class="empty">Loading your plan</div></main>
 <div id="sheetRoot"></div>
 <button type="button" class="fab" id="fab" aria-label="Log an activity">+</button>
@@ -1193,22 +1196,27 @@ function makeDb(sb){
   };
 }
 function bindSignin(){
+try{const em=localStorage.getItem("mt-email");if(em&&!$("#siE").value)$("#siE").value=em;}catch(e){}
+$("#siP").addEventListener("input",e=>{const v=e.target.value.replace(/\D/g,"");e.target.value=v;if(v.length===6&&$("#siE").value.trim())$("#siPwF").requestSubmit();});
 $("#siPwF").onsubmit=async e=>{e.preventDefault();const b=$("#siPwGo");b.disabled=true;
   const {error}=await SB.auth.signInWithPassword({email:$("#siE").value.trim(),password:$("#siP").value});
-  b.disabled=false;if(error)$("#siMsg").textContent=/invalid/i.test(error.message)?"Email or password not right. No password yet? Use the sign-in link below first.":("Couldn't sign in: "+error.message);else startData();};
+  b.disabled=false;if(error){$("#siMsg").textContent=/invalid/i.test(error.message)?"Code not right. No code yet? Use the sign-in link below.":("Couldn't sign in: "+error.message);$("#siP").value="";}else{try{localStorage.setItem("mt-email",$("#siE").value.trim());}catch(_){}startData();}};
 $("#siLink").onclick=async()=>{const email=$("#siE").value.trim();if(!email){$("#siMsg").textContent="Enter your email first.";return;}
   const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});
   $("#siMsg").textContent=error?("Couldn't send: "+error.message):"Sent. Tap Log In in the email.";};
 }
+function codeForm(id,onDone){return '<form id="'+id+'" class="code-f"><input id="'+id+'N" class="si-code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="6" autocomplete="new-password" placeholder="6 digits" required><button class="btn" type="submit">Save code</button></form>';}
+async function saveCode(v){if(!/^\d{6}$/.test(v)){toast("Use exactly 6 digits.");return false;}const {error}=await SB.auth.updateUser({password:v});
+  if(error){toast(/weak|characters|length/i.test(error.message)?"Supabase wants a stronger password than 6 digits. Tell Claude and it'll lower the rule.":"Couldn't save: "+error.message);return false;}
+  try{localStorage.setItem("mt-pw","1");}catch(_){}toast("Code saved. Use it to sign in on the home screen app.");return true;}
 function passwordPrompt(){
   let done=false;try{done=localStorage.getItem("mt-pw")==="1";}catch(e){}
   const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(done||standalone)return;
   const box=document.createElement("section");box.className="card pad";box.style.margin="0 0 14px";box.id="pwBox";
-  box.innerHTML='<div class="eb acc">One more step</div><h2>Set a password for the app</h2><div class="sub" style="margin-top:4px">The home screen app keeps its own sign-in, separate from Safari. Set a password here, then sign in once in the app with your email and this password.</div><form id="pwF"><div class="field"><label for="pwN">New password</label><input id="pwN" type="password" autocomplete="new-password" minlength="8" required></div><button class="btn block" style="margin-top:12px" type="submit">Save password</button></form><button class="btn ghost" id="pwSkip" type="button" style="margin-top:10px">I already have one</button>';
+  box.innerHTML='<div class="eb acc">One more step</div><h2>Pick a 6-digit login code</h2><div class="sub" style="margin-top:4px">The home screen app keeps its own sign-in. You\'ll use this code to get in there.</div>'+codeForm("pwF")+'<button class="btn ghost" id="pwSkip" type="button" style="margin-top:8px">Skip</button>';
   $("#app").prepend(box);
-  $("#pwF").onsubmit=async e=>{e.preventDefault();const {error}=await SB.auth.updateUser({password:$("#pwN").value});
-    if(error){toast("Couldn't save: "+error.message);return;}try{localStorage.setItem("mt-pw","1");}catch(_){}box.remove();toast("Password saved. Now sign in from the home screen app.");};
+  $("#pwF").onsubmit=async e=>{e.preventDefault();if(await saveCode($("#pwFN").value))box.remove();};
   $("#pwSkip").onclick=()=>{try{localStorage.setItem("mt-pw","1");}catch(_){}box.remove();};
 }
 function showSignin(){$("#signin").hidden=false;$("#app").hidden=true;$("#topbar").hidden=true;}
@@ -1450,6 +1458,7 @@ function dotBar(f){f=Math.max(0,Math.min(1,f));let g='';for(let i=0;i<40;i++){co
  app.addEventListener("touchstart",e=>{if(UI.tab!=="today"||e.target.closest("svg.scrub,input,textarea,.wkc"))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();},{passive:true});
  app.addEventListener("touchend",e=>{if(UI.tab!=="today"||!st)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;st=0;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;
   const cur=UI.sel||TODAY,nx=addD(cur,dx<0?1:-1);if(!dayIndex()[nx])return;UI.sel=nx===TODAY?null:nx;UI.shOpen=false;render();},{passive:true});}
+document.addEventListener("submit",async e=>{if(e.target.id!=="setCode")return;e.preventDefault();if(await saveCode($("#setCodeN").value))$("#setCodeN").value="";});
 document.addEventListener("click",e=>{const tb=e.target.closest&&e.target.closest("[data-theme]");if(!tb)return;try{localStorage.setItem("mt-theme",tb.dataset.theme);}catch(x){}
   const t=tb.dataset.theme,d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";render();});
 try{matchMedia("(prefers-color-scheme: light)").addEventListener("change",ev=>{if((localStorage.getItem("mt-theme")||"night")==="auto"){document.documentElement.classList.toggle("lite",ev.matches);}});}catch(e){}
@@ -1779,6 +1788,7 @@ function vSettings(){
   const v=+S.settings.vdot||52;
   let h='<div class="thead"><h1>Settings</h1></div>';
   {let th="night";try{th=localStorage.getItem("mt-theme")||"night";}catch(e){}
+   h+='<section class="card pad"><div class="eb">Login code</div><div class="sub" style="margin-top:4px">6 digits, used to sign in on the home screen app.</div>'+codeForm("setCode")+'</section>';
    h+='<section class="card pad"><div class="eb">Appearance</div><div class="seg" style="margin-top:10px">'+[["night","Night"],["day","Day"],["auto","Auto"]].map(x=>'<button type="button" data-theme="'+x[0]+'" aria-pressed="'+(th===x[0])+'">'+x[1]+'</button>').join("")+'</div><div class="sub" style="margin-top:8px">Auto follows your phone\'s light or dark setting.</div></section>';}
   // settings
   h+='<section class="card pad" style="margin-top:14px"><div class="eb">Settings</div><h2>Inputs</h2><div class="grid2"><div class="field"><label for="sV">Training VDOT</label><input id="sV" type="number" step="0.5" value="'+v+'"></div><div class="field"><label for="sG">Goal marathon</label><input id="sG" type="text" value="'+esc(S.settings.goalMarathon)+'"></div><div class="field"><label for="sL">Threshold HR (bpm)</label><input id="sL" type="number" placeholder="e.g. 168" value="'+(S.settings.lthr||"")+'"></div><div class="field"><label for="sM">Max HR (bpm)</label><input id="sM" type="number" placeholder="e.g. 188" value="'+(S.settings.maxHr||"")+'"></div></div>'+
