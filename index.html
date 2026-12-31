@@ -1162,6 +1162,11 @@ html.lite body{--soft2:var(--soft1);--soft3:var(--soft1)}
 .fm-msg{text-align:center;font-size:13px;color:var(--ink2);padding:10px 18px 0}
 .fm-t{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:12px 12px 0}.fm-t button{font-size:12.5px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--ink2)}.fm-t button[aria-pressed=true]{background:#fff;color:#000}
 html.lite .fmap{background:#0b0c0e}html.lite .fmap h2{color:#fff!important}
+
+.gbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:10px 12px 10px 16px;border-radius:18px;background:rgba(221,242,106,.10);color:#DDF26A;font-size:12.5px}
+.gbar button{font-size:12.5px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff}
+body.guest #fab,body.guest [data-tab="settings"],body.guest [data-tab="coach"],body.guest [data-tab="bloods"],body.guest .bl-link,body.guest .tl-add,body.guest .gt-tick,body.guest [data-feel],body.guest .rh-feel{display:none!important}
+html.lite .gbar{color:#5a6a00;background:rgba(90,106,0,.1)}html.lite .gbar button{background:rgba(0,0,0,.06);color:#141416}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1174,7 +1179,8 @@ html.lite .fmap{background:#0b0c0e}html.lite .fmap h2{color:#fff!important}
 <section class="signin" id="signin" hidden><div class="card pad"><span class="mark" aria-hidden="true" style="display:block;margin-bottom:14px"></span><div class="eb acc">Stacking</div><h1 style="margin-top:6px">Sign in</h1>
 <form id="siPwF"><div class="field"><label for="siE">Email</label><input id="siE" type="email" autocomplete="username" inputmode="email" required placeholder="you@example.com"></div><div class="field"><label for="siP">Login code</label><input id="siP" class="si-code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="current-password" placeholder="••••••"></div><button class="btn block" style="margin-top:14px" id="siPwGo" type="submit">Sign in</button></form>
 <div class="sub" id="siMsg" style="margin-top:12px"></div>
-<div class="hr"></div><div class="eb">No code yet</div><div class="sub" style="margin-top:6px">Tap below and tap Log In in the email. It opens in Safari and asks you to pick a 6-digit code. Then come back here and enter it.</div><button class="btn ghost block" id="siLink" type="button" style="margin-top:10px">Email me a sign-in link</button></div></section>
+<div class="hr"></div><div class="eb">No code yet</div><div class="sub" style="margin-top:6px">Tap below and tap Log In in the email. It opens in Safari and asks you to pick a 6-digit code. Then come back here and enter it.</div><button class="btn ghost block" id="siLink" type="button" style="margin-top:10px">Email me a sign-in link</button>
+<div class="hr"></div><div class="eb">Got a share code?</div><form id="guF" class="code-f"><input id="guC" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Share code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="btn" type="submit">View</button></form><div class="sub" id="guMsg" style="margin-top:8px"></div></div></section>
 <main class="wrap" id="app"><div class="empty">Loading your plan</div></main>
 <div id="sheetRoot"></div>
 <button type="button" class="fab" id="fab" aria-label="Log an activity">+</button>
@@ -1205,7 +1211,19 @@ function makeDb(sb){
     doc(path){const [col,id]=path.split("/");return {set:d=>put(col,id,d),onSnapshot(next,err){listen(col,(rows,e)=>{if(e){err&&err(e);return;}const r=rows.find(x=>x.id===id);next({exists:!!r,data:()=>r&&r.data});});return ()=>{};}};}
   };
 }
+async function guestOpen(code){const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+  const r=await fetch("guest.json",{cache:"no-cache"});if(!r.ok)throw new Error("No share file");const j=await r.json();
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code.trim().toLowerCase()),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(j.s),iterations:310000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(j.iv)},key,b64(j.ct));const D=JSON.parse(new TextDecoder().decode(pt));
+  ["weeks","runs","lifts","log"].forEach(k=>S[k]=D[k]||{});S.settings=Object.assign(S.settings||{},(D.settings||{}).main||{});S.sleep={};S.bloods={};S.notes=[];S.meals={};
+  S.guest=D.t||true;const no={set:()=>{toast("View only");return Promise.resolve();},onSnapshot(){return ()=>{};}};
+  S.db={refresh(){},collection(){const a={limit(){return a;},doc(){return no;},onSnapshot(){return ()=>{};}};return a;},doc(){return no;}};
+  S.loaded=true;document.body.classList.add("guest");hideSignin();UI.tab="today";render();}
 function bindSignin(){
+$("#guF").onsubmit=async e=>{e.preventDefault();const c=$("#guC").value;if(!c.trim())return;$("#guMsg").textContent="Opening…";
+  try{await guestOpen(c);}catch(err){$("#guMsg").textContent="That code didn't work.";}};
+try{const q=new URLSearchParams(location.search).get("view");if(q){$("#guC").value=q.toUpperCase();setTimeout(()=>$("#guF").requestSubmit(),50);}}catch(e){}
 try{const em=localStorage.getItem("mt-email");if(em&&!$("#siE").value)$("#siE").value=em;}catch(e){}
 $("#siP").addEventListener("input",e=>{const v=e.target.value.replace(/\D/g,"");e.target.value=v;if(v.length===6&&$("#siE").value.trim())$("#siPwF").requestSubmit();});
 $("#siPwF").onsubmit=async e=>{e.preventDefault();const b=$("#siPwGo");b.disabled=true;
@@ -3652,10 +3670,11 @@ function addCollapse(root){const st=cGet();root.querySelectorAll("section.card,s
   b.onclick=e=>{e.stopPropagation();const m=sec.classList.toggle("mini");const s2=cGet();if(m)s2[k]=1;else delete s2[k];try{localStorage.setItem("mt-mini",JSON.stringify(s2));}catch(_){}b.setAttribute("aria-expanded",String(!m));b.setAttribute("aria-label",m?"Expand":"Minimise");};
   sec.prepend(b);});}
 
+function guestBar(){return S.guest?'<div class="gbar"><span>Viewing James\'s training · view only'+(typeof S.guest==="string"?' · as of '+fD(S.guest):'')+'</span><button type="button" onclick="location.href=location.pathname">Exit</button></div>':'';}
 function render(){
   const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,gym:vGym,meals:vFuel,runs:vRuns,coach:vCoach,bloods:vBloods,body:vBody,settings:vSettings}[UI.tab]||vToday;
-  $("#app").innerHTML=v();
-  if(S.db)passwordPrompt();
+  $("#app").innerHTML=guestBar()+v();
+  if(S.db&&!S.guest)passwordPrompt();
   {const mb=document.getElementById("moreBtn");if(mb)mb.classList.toggle("on",UI.tab==="meals"||UI.tab==="coach"||UI.tab==="settings");document.querySelectorAll("#moreMenu [data-tab]").forEach(b=>b.setAttribute("aria-current",UI.tab===b.dataset.tab?"page":"false"));}
   const NIC={"today": "<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>", "plan": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 10h16M9 3v4M15 3v4\"/>", "fitness": "<path d=\"M6 20V12M12 20V5M18 20v-9\"/>", "gym": "<path d=\"M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10\"/>", "body": "<path d=\"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z\"/>"};$("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]||(t[0]==="body"&&UI.tab==="bloods")||(t[0]==="today"&&UI.tab==="meals"&&0)?"page":"false")+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(NIC[t[0]]||'')+'</svg><span>'+t[1]+'</span></button>').join("");
   RACE_DATE=(S.settings&&S.settings.raceDate)||"2027-04-18"; RACE_NAME=(S.settings&&S.settings.raceName)||"Ballarat";
@@ -3715,7 +3734,7 @@ document.addEventListener("focusout",()=>setTimeout(()=>{if(pend&&!typing()&&!$(
 new MutationObserver(()=>{if(pend&&!$("#scrim"))sched();}).observe($("#sheetRoot"),{childList:true});
 render();
 const CK="mt-cache-v1",CCOLS=["weeks","runs","lifts","meals","sleep","bloods","log","notes","settings"];let _cT=0;
-function saveCache(){clearTimeout(_cT);_cT=setTimeout(()=>{try{const o={t:Date.now()};CCOLS.forEach(k=>o[k]=k==="notes"?S.notes.slice(0,12):S[k]);localStorage.setItem(CK,JSON.stringify(o));}catch(e){}},1500);}
+function saveCache(){if(S.guest)return;clearTimeout(_cT);_cT=setTimeout(()=>{try{const o={t:Date.now()};CCOLS.forEach(k=>o[k]=k==="notes"?S.notes.slice(0,12):S[k]);localStorage.setItem(CK,JSON.stringify(o));}catch(e){}},1500);}
 function hydrate(){try{const o=JSON.parse(localStorage.getItem(CK)||"null");if(!o)return false;CCOLS.forEach(k=>{if(o[k]!=null)S[k]=o[k];});S.loaded=true;S.cached=o.t;return true;}catch(e){return false;}}
 function startData(){
   if(S.db)return; hideSignin();
