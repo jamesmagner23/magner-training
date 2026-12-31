@@ -1196,6 +1196,12 @@ html.lite .lg-undo{background:rgba(0,0,0,.06)!important}
 .fs-q button[aria-pressed=true],.qa-sp button[aria-pressed=true]{background:#DDF26A!important;color:#000!important;border-color:#DDF26A!important}
 .tpl.main,.prb,.tick[aria-pressed=true],.fab{color:#000!important}
 html.lite .fs-q button,html.lite .qa-sp button,html.lite .pq-b,html.lite .wk-row,html.lite .f7-d{background:rgba(0,0,0,.05)!important;border-color:rgba(0,0,0,.08)!important}
+
+.fs-top{display:flex;gap:8px;margin:8px 0 10px}.fs-top input{flex:1;min-width:0}
+.fs-scan{display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:14px;background:#DDF26A;color:#000;font-weight:600;font-size:14px}
+.scan{position:relative;border-radius:20px;overflow:hidden;background:#000;margin-bottom:10px}.scan video{display:block;width:100%;max-height:46vh;object-fit:cover}
+.scan-frame{position:absolute;left:12%;right:12%;top:30%;height:30%;border:2px solid #DDF26A;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.scan-t{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:13px;color:#fff}.scan .btn{position:absolute;right:10px;bottom:10px}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1990,6 +1996,8 @@ const FOODS_RAW=[
  ["prawns","Cooked prawns, peeled","Woolies / Coles","150 g",150,33,0,2,"P",["Protein","Cooked peeled prawns",150,"g"]],
  ["tuna","Tuna in springwater","Sirena / John West","95 g tin",100,23,0,1,"P",["Protein","Tuna in springwater (95 g)",1,""]],
  ["eggs","Eggs","Woolies / Coles","2 eggs",140,12,1,10,"P",["Dairy","Eggs",2,""]],
+ ["friedegg","Fried egg","Home","1 egg",90,6,0,7,"P",["Dairy","Eggs",1,""]],
+ ["boiledegg","Boiled egg","Home","1 egg",78,6,1,5,"P",["Dairy","Eggs",1,""]],
  ["whites","Liquid egg whites","Woolies / Coles","200 ml",100,22,1,0,"P",["Dairy","Liquid egg whites",200,"ml"]],
  ["ham","Shaved leg ham","Woolies / Coles deli","100 g",110,18,2,3,"P",["Protein","Shaved leg ham",100,"g"]],
  ["turksl","Shaved turkey breast","Woolies / Coles deli","100 g",105,20,2,2,"P",["Protein","Shaved turkey",100,"g"]],
@@ -2246,7 +2254,7 @@ function saveDay(date){if(!S.meals[date])return;S.meals[date]={...S.meals[date],
 // ---- view ----
 const fK=n=>Math.round(n).toLocaleString();
 /* ===================== Protein-first fuel ===================== */
-const QP=["whey","chick","eggs","greek","tuna","rump","rokeby","salmon","bar","mince5"];
+const QP=["whey","chick","friedegg","boiledegg","greek","eggs","tuna","rump","rokeby","salmon","bar","mince5"];
 function protTarget(){return +S.settings.proteinG||175;}
 function slotNow(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?"b":h<15?"l":h<20.5?"d":"s";}
 function protDay(d){const md=mealsDoc(d),log=md.log||{},F=allFoods(),items=[];SLOTS.forEach(([k])=>(log[k]||[]).forEach(([id,q],i)=>{const x=F[id];if(x)items.push({k,i,id,q,n:x.n,s:x.s,p:x.p*q});}));return {items,p:items.reduce((a,x)=>a+x.p,0)};}
@@ -2280,6 +2288,21 @@ function vFuel(){
 }
 
 // ---- food search sheet ----
+/* ===== Barcode scanner: native BarcodeDetector where available, ZXing otherwise (iPhone) ===== */
+let _zx=null;function loadZX(){if(window.ZXing)return Promise.resolve();if(_zx)return _zx;_zx=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});return _zx;}
+async function scanBarcode(box,onCode){box.innerHTML='<div class="scan"><video playsinline muted autoplay></video><i class="scan-frame"></i><div class="scan-t">Point at the barcode</div><button type="button" class="btn ghost" id="scanX">Cancel</button></div>';
+  const v=box.querySelector("video");let stop=()=>{},done=false;
+  const finish=code=>{if(done)return;done=true;stop();box.innerHTML="";try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}onCode(code);};
+  box.querySelector("#scanX").onclick=()=>{done=true;stop();box.innerHTML="";};
+  try{
+    if("BarcodeDetector" in window){const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});v.srcObject=st;await v.play();
+      const bd=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]});let alive=true;stop=()=>{alive=false;st.getTracks().forEach(t=>t.stop());};
+      const loop=async()=>{if(!alive)return;try{const r=await bd.detect(v);if(r&&r[0]){finish(r[0].rawValue);return;}}catch(e){}requestAnimationFrame(loop);};loop();}
+    else{await loadZX();const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);
+      const rd=new ZXing.BrowserMultiFormatReader(hints);stop=()=>{try{rd.reset();}catch(e){}};
+      await rd.decodeFromConstraints({video:{facingMode:"environment"}},v,(res)=>{if(res)finish(res.getText());});}
+  }catch(e){box.innerHTML='<div class="sub" style="padding:10px 0">Camera not available. Allow camera access for this app in Settings, or type the food instead.</div>';}}
+
 function openFoodSearch(date,k,swapIdx){
   const F=allFoods(), p=prefs();
   const recent=Object.entries(p.like||{}).filter(([id])=>F[id]).sort((a,b)=>b[1]-a[1]).map(([id])=>id).slice(0,12);
@@ -2287,7 +2310,7 @@ function openFoodSearch(date,k,swapIdx){
   const role=swapFrom&&F[swapFrom[0]]?F[swapFrom[0]].role:null;
   let q=1, picked=null;
   const x='<div class="sheet-top"><span class="eb">'+(swapFrom?'Swap '+esc(F[swapFrom[0]].n):'Add to '+SLOTS.find(s=>s[0]===k)[1])+'</span><button class="btn ghost" id="shX" type="button">Close</button></div>'+
-   '<input id="fsQ" type="search" placeholder="Search food, Woolies, Coles, takeaway" autocomplete="off" style="width:100%;margin:8px 0 10px">'+
+   '<div class="fs-top"><input id="fsQ" type="search" placeholder="Search food, Woolies, Coles, takeaway" autocomplete="off"><button type="button" class="fs-scan" id="fsScan" aria-label="Scan barcode"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 8v8M11 8v8M13.5 8v8M16 8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Scan</span></button></div><div id="fsCam"></div>'+
    '<div id="fsL" class="fs-list"></div><div id="fsPick"></div>';
   $("#sheetRoot").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Food search">'+x+'</div></div>';
   $("#scrim").onclick=ev=>{if(ev.target.id==="scrim")closeSheet();};$("#shX").onclick=closeSheet;
@@ -2314,6 +2337,18 @@ function openFoodSearch(date,k,swapIdx){
       const it={id,n:nm,w:"My food",s:$("#nfS").value.trim()||"1 serve",kcal:kc,p:+$("#nfP").value||0,c:+$("#nfC").value||0,f:+$("#nfF").value||0,role:"M"};
       const fd={items:(((S.meals||{})._foods||{}).items||[]).concat([it])};S.meals._foods=fd;S.db&&S.db.doc("meals/_foods").set(fd).catch(()=>{});
       F[id]={...it};picked=id;q=1;pick();};};
+  $("#fsScan").onclick=()=>scanBarcode($("#fsCam"),async code=>{
+    const ex=Object.values(F).find(x=>x.code===code);if(ex){picked=ex.id;q=1;pick();return;}
+    $("#fsCam").innerHTML='<div class="sub" style="padding:10px 0">Looking up '+esc(code)+'…</div>';
+    let pr=null;try{const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(code)+".json?fields=product_name,brands,serving_size,serving_quantity,nutriments,quantity");const j=await r.json();if(j.status===1)pr=j.product;}catch(e){}
+    $("#fsCam").innerHTML="";
+    if(!pr||!pr.nutriments){toast("Not found. Type the name and add it once, it'll be saved.");$("#fsQ").focus();return;}
+    const n=pr.nutriments,sv=+pr.serving_quantity>0&&n["energy-kcal_serving"]!=null,g=k=>+(sv?n[k+"_serving"]:n[k+"_100g"])||0;
+    const kc=sv?(+n["energy-kcal_serving"]||0):(+n["energy-kcal_100g"]||(+n["energy_100g"]||0)/4.184);
+    const nm=(pr.product_name||"Scanned food").trim(),br=(pr.brands||"").split(",")[0].trim();
+    const it={id:"b-"+code,code,n:nm,w:br||"Scanned",s:sv?(pr.serving_size||"1 serve"):"100 g",kcal:Math.round(kc),p:Math.round(g("proteins")*10)/10,c:Math.round(g("carbohydrates")*10)/10,f:Math.round(g("fat")*10)/10,role:"M"};
+    const fd={items:(((S.meals||{})._foods||{}).items||[]).filter(x=>x.id!==it.id).concat([it])};S.meals._foods=fd;S.db&&S.db.doc("meals/_foods").set(fd).catch(()=>{});
+    F[it.id]={...it};picked=it.id;q=1;pick();});
   $("#fsQ").oninput=draw;draw();setTimeout(()=>{try{$("#fsQ").focus({preventScroll:true});}catch(e){}},50);
 }
 function openFoodEdit(date,k,i,kind){
