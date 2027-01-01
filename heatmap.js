@@ -248,6 +248,7 @@ window.hmMount=function(){
   slot.appendChild(HM.root);
   if(HM.state==="ok"&&HM.arch&&liveKey()!==HM.srcKey){HM.runs=merge(HM.arch);HM.srcKey=liveKey();HM.calc=null;refresh();}
   if(HM.map)requestAnimationFrame(()=>HM.map.resize());
+  if(HM.state==="ok"&&HM.arch&&!HM.arch.length&&!HM._retried){HM._retried=1;HM.state="idle";}
   if(HM.state==="idle")boot();
 };
 })();
