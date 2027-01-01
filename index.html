@@ -1204,6 +1204,11 @@ html.lite .fs-q button,html.lite .qa-sp button,html.lite .pq-b,html.lite .wk-row
 .scan-t{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:13px;color:#fff}.scan .btn{position:absolute;right:10px;bottom:10px}
 
 .wt-f{display:flex;align-items:center;gap:8px;margin-top:12px}.wt-f input{flex:1;min-width:0;font-size:18px!important;text-align:center}.wt-u{color:var(--ink3);font-size:14px}
+
+.nrow[data-nige]{cursor:pointer}.nig-q{padding:2px 0 12px;border-bottom:1px solid var(--line)}.nig-q>div{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:6px}
+.nig-q button{height:34px;border-radius:10px;background:rgba(255,255,255,.07);color:var(--ink);font-size:13px}.nig-q button[aria-pressed=true]{background:#DDF26A;color:#000}
+.nig-g{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:8px}
+html.lite .nig-q button{background:rgba(0,0,0,.05)}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -3042,15 +3047,25 @@ function weightCard(){
 
 /* Niggles */
 function lastNiggles(date){const ds=Object.keys(S.log).filter(d=>d<date&&(S.log[d].niggles||[]).length).sort();return ds.length?S.log[ds[ds.length-1]].niggles:[];}
+function nigSave(area,side,score){const doc=Object.assign({},S.log[TODAY]||{date:TODAY},{date:TODAY});const arr=(doc.niggles||[]).filter(n=>!(String(n.area).toLowerCase()===area.toLowerCase()&&String(n.side||"").toLowerCase()===String(side||"").toLowerCase()));
+  arr.push({area,side,score:+score});doc.niggles=arr;S.log[TODAY]=doc;S.db&&S.db.doc("log/"+TODAY).set(doc).then(()=>toast(area+(side?' '+side.toLowerCase():'')+' '+score+'/10 logged')).catch(()=>toast("Couldn't save"));render();}
+document.addEventListener("click",e=>{const v=e.target.closest&&e.target.closest("[data-nigv]");if(v){const [k,sc]=v.dataset.nigv.split("|");const [ar,sd]=k.split(" · ");nigSave(ar,sd||"",sc);UI.nigEd=null;return;}
+  const r=e.target.closest&&e.target.closest("[data-nige]");if(r){UI.nigEd=UI.nigEd===r.dataset.nige?null:r.dataset.nige;render();}});
+document.addEventListener("submit",e=>{if(e.target.id!=="nigF")return;e.preventDefault();nigSave($("#ngA").value,$("#ngS").value,$("#ngV").value);});
+
 function niggleCard(){
   const since=addD(TODAY,-55); const m={};
   Object.keys(S.log).filter(d=>d>=since).sort().forEach(d=>(S.log[d].niggles||[]).forEach(n=>{if(n.score==null||n.score==="")return;const k=nigKey(n);(m[k]=m[k]||[]).push({d,s:+n.score});}));
   Object.keys(S.log).filter(d=>d>=since&&S.log[d].foot!=null&&!(S.log[d].niggles||[]).some(n=>/foot|toe|arch/i.test(n.area))).forEach(d=>{const k=Object.keys(m).find(x=>/^Foot/.test(x))||"Foot";(m[k]=m[k]||[]).push({d,s:+S.log[d].foot});});
   const keys=Object.keys(m);
   let h='<section class="card pad"><div class="eb">Sore spots</div><h2>Niggles</h2><div class="sub">Last 8 weeks, newest on the right · log them from any day</div>';
-  if(!keys.length)return h+'<div class="empty">Nothing logged. Add niggles from any day\'s log.</div></section>';
+  const AR=["Foot","Big toe","Arch","Ankle","Achilles","Calf","Shin","Knee","Hamstring","Quad","Groin","Hip","Glute","Lower back","Other"];
+  const form='<form class="nig-f" id="nigF"><div class="eb" style="margin-top:14px">Log a sore spot today</div><div class="nig-g"><select id="ngA" aria-label="Where">'+AR.map(x=>'<option>'+x+'</option>').join("")+'</select><select id="ngS" aria-label="Side"><option>Left</option><option>Right</option><option>Both</option><option value="">None</option></select><select id="ngV" aria-label="Score">'+[...Array(11)].map((_,i)=>'<option value="'+i+'"'+(i===3?' selected':'')+'>'+i+'/10</option>').join("")+'</select></div><button class="btn block" type="submit" style="margin-top:10px">Log it</button><div class="sub" style="margin-top:6px">0 is gone, 10 is stop. Tap any spot above to update today\'s score.</div></form>';
+  if(!keys.length)return h+'<div class="empty">Nothing logged in the last 8 weeks.</div>'+form+'</section>';
   h+='<div style="margin-top:8px">'+keys.map(k=>{const a=m[k].sort((x,y)=>x.d.localeCompare(y.d));const last=a[a.length-1];const first=a[0];const trend=a.length>1?(last.s<first.s?'<span class="ok">easing</span>':last.s>first.s?'<span class="miss">worse</span>':'steady'):'new';
-    return '<div class="nrow"><div><b style="font-weight:500">'+esc(k)+'</b><div class="sub">'+a.length+(a.length===1?' entry · ':' entries · ')+trend+' · last '+fD(last.d)+'</div></div><div style="text-align:right"><div class="mono" style="font-size:20px;color:'+(last.s>=4?'var(--bad)':last.s>=2?'var(--warn)':'var(--good)')+'">'+last.s+'<small class="sub">/10</small></div><div class="dots">'+a.slice(-14).map(x=>'<i style="height:'+(3+x.s*1.9)+'px;background:'+(x.s>=4?'var(--bad)':x.s>=2?'var(--warn)':'var(--good)')+'"></i>').join("")+'</div></div></div>';}).join("")+'</div></section>';
+    const ed=UI.nigEd===k;const tl=(S.log[TODAY]&&(S.log[TODAY].niggles||[]).find(n=>nigKey(n)===k));
+    return '<div class="nrow" data-nige="'+esc(k)+'" role="button" tabindex="0"><div><b style="font-weight:500">'+esc(k)+'</b><div class="sub">'+a.length+(a.length===1?' entry · ':' entries · ')+trend+' · last '+fD(last.d)+'</div></div><div style="text-align:right"><div class="mono" style="font-size:20px;color:'+(last.s>=4?'var(--bad)':last.s>=2?'var(--warn)':'var(--good)')+'">'+last.s+'<small class="sub">/10</small></div><div class="dots">'+a.slice(-14).map(x=>'<i style="height:'+(3+x.s*1.9)+'px;background:'+(x.s>=4?'var(--bad)':x.s>=2?'var(--warn)':'var(--good)')+'"></i>').join("")+'</div></div></div>'+
+      (ed?'<div class="nig-q"><span class="sub">Today'+(tl?' · logged '+tl.score+'/10':'')+'</span><div>'+[...Array(11)].map((_,i)=>'<button type="button" data-nigv="'+esc(k)+'|'+i+'" aria-pressed="'+(tl&&+tl.score===i)+'">'+i+'</button>').join("")+'</div></div>':'');}).join("")+'</div>'+form+'</section>';
   return h;
 }
 
@@ -3164,12 +3179,12 @@ function openDay(date){
   x+=moveChips(date);
   if(rs.length||others.length)x+='<section class="card pad" style="margin-top:12px"><div class="eb">Recorded</div>'+rs.concat(others).map(r=>'<button type="button" class="recrow" data-runopen="'+runIdOf(r)+'"><span>'+esc(r.title||r.type||"Activity")+'<span class="mono sub" style="display:block">'+(isRun(r)?(+r.km).toFixed(2)+' km · '+fP(r.sec/r.km)+'/km':fDur(r.sec))+(r.avgHr?' · '+Math.round(r.avgHr)+' bpm':'')+'</span></span><span class="r">›</span></button>').join("")+'</section>';
   x+=sessionCheckHtml(date);
-  x+='<form class="card pad" id="lf" style="margin-top:12px"><div class="eb">Morning check</div><div class="field"><label for="lfW">Weight (kg), after waking, before food</label><input id="lfW" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 89.4" value="'+(lg.weight||"")+'"></div><div class="hr"></div><div class="eb">Run</div>'+
+  x+='<form class="card pad" id="lf" style="margin-top:12px"><div hidden><div class="eb">Morning check</div><div class="field"><label for="lfW">Weight (kg), after waking, before food</label><input id="lfW" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 89.4" value="'+(lg.weight||"")+'"></div><div class="hr"></div></div><div class="eb">How did it feel?</div>'+
     '<div class="sw-row"><span>Completed</span><button type="button" class="tog" role="switch" id="lfDone" aria-checked="'+(!!lg.done)+'" aria-label="Run completed"></button></div>'+
-    (()=>{const last=Object.values(S.log).filter(l=>l.shoe).sort((a,b)=>b.date.localeCompare(a.date));const order=[...new Set(last.map(l=>l.shoe).concat(shoeNames()))];const cur=lg.shoe||(last[0]&&last[0].shoe)||"";
+    '<div hidden>'+(()=>{const last=Object.values(S.log).filter(l=>l.shoe).sort((a,b)=>b.date.localeCompare(a.date));const order=[...new Set(last.map(l=>l.shoe).concat(shoeNames()))];const cur=lg.shoe||(last[0]&&last[0].shoe)||"";
       return '<div class="field"><label for="lfShoe">Shoes</label><select id="lfShoe" onchange="var n=document.getElementById(\'lfShoeNew\');n.style.display=this.value===\'__new\'?\'block\':\'none\';if(this.value===\'__new\')n.focus()"><option value="">No shoes / not a run</option>'+order.map(n=>'<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join("")+'<option value="__new">+ New pair</option></select><input id="lfShoeNew" type="text" placeholder="Name the new pair" style="display:none;margin-top:8px"></div>';})()+
-    '<div class="field"><span class="flabel">Effort (RPE)</span>'+sc("rpe",1,10,lg.rpe||0)+'<span class="sub">Easy days sit at 3 to 4. Threshold 7 to 8.</span></div>'+
-    '<div class="field"><span class="flabel">Foot pain</span>'+sc("foot",0,6,lg.foot==null?-1:lg.foot,"6+")+'<span class="sub">0 to 3 is fine. 4+ or worse next morning: drop back.</span></div>'+
+    '</div><div class="field"><span class="flabel">Effort (RPE)</span>'+sc("rpe",1,10,lg.rpe||0)+'<span class="sub">Easy days sit at 3 to 4. Threshold 7 to 8.</span></div>'+
+    '<div hidden><div class="field"><span class="flabel">Foot pain</span>'+sc("foot",0,6,lg.foot==null?-1:lg.foot,"6+")+'<span class="sub">0 to 3 is fine. 4+ or worse next morning: drop back.</span></div>'+
     '<div class="field"><label for="lfKm">Distance if not imported (km)</label><input id="lfKm" type="number" step="0.1" value="'+(lg.manualKm||"")+'"></div>'+
     '<div class="hr"></div><div class="eb">Gym and cross-training</div>'+
     '<div class="sw-row"><span>Strength session done</span><button type="button" class="tog" role="switch" id="lfGym" aria-checked="'+(!!lg.gymDone)+'" aria-label="Strength done"></button></div>'+
@@ -3178,7 +3193,7 @@ function openDay(date){
     '<div class="hr"></div><div class="eb">Heat</div>'+
     '<div class="grid2"><div class="field"><label for="lfHT">Sauna or steam</label><select id="lfHT">'+["","Sauna","Steam","Infrared sauna","Hot bath"].map(o=>'<option'+(lg.heatType===o?' selected':'')+'>'+o+'</option>').join("")+'</select></div><div class="field"><label for="lfHM">Minutes</label><input id="lfHM" type="number" value="'+(lg.heatMin||"")+'"></div></div>'+
     '<div class="sub" style="margin-top:6px">Best after easy runs, not before a key session. Drink 500ml or more afterwards.</div>'+
-    '<div class="hr"></div><div class="eb">Niggles</div><div class="sub" style="margin-top:4px">Anything sore or tight, even if you trained through it. 0 is gone, 10 is stop.</div><div id="nigList"></div><button type="button" class="btn ghost" id="nigAdd" style="margin-top:10px">Add a niggle</button>'+
+    '<div class="hr"></div><div class="eb">Niggles</div><div class="sub" style="margin-top:4px">Anything sore or tight, even if you trained through it. 0 is gone, 10 is stop.</div><div id="nigList"></div><button type="button" class="btn ghost" id="nigAdd" style="margin-top:10px">Add a niggle</button></div><div class="sub" style="margin-top:10px">Sore spots and weight now live on the Body tab.</div>'+
     '<div class="field"><label for="lfN">Notes</label><textarea id="lfN" placeholder="Legs, sleep, fuelling, heat">'+esc(lg.note||"")+'</textarea></div>'+
     '<button class="btn block" style="margin-top:16px" id="lfSave" type="submit">Save</button></form>';
   $("#sheetRoot").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+fD(date,true)+'">'+x+'</div></div>';
