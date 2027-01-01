@@ -3791,7 +3791,7 @@ function openLogger(L){
 /* Shell */
 const TABS=[["today","Today"],["plan","Plan"],["fitness","Performance"],["map","Map"],["gym","Gym"],["body","Body"]];
 function vMap(){return '<div id="hmSlot"></div>';}
-function mountMap(){if(window.hmMount){hmMount();return;}if(window._hmL)return;window._hmL=1;const s=document.createElement("script");s.src="heatmap.js?v=1";s.onload=()=>{if(UI.tab==="map")hmMount();};s.onerror=()=>{window._hmL=0;const sl=document.getElementById("hmSlot");if(sl)sl.innerHTML='<p class="sub" style="text-align:center;padding:40px 0">The map couldn\'t load. Check your connection.</p>';};document.head.appendChild(s);}
+function mountMap(){if(window.hmMount){hmMount();return;}if(window._hmL)return;window._hmL=1;const s=document.createElement("script");s.src="heatmap.js?v=2";s.onload=()=>{if(UI.tab==="map")hmMount();};s.onerror=()=>{window._hmL=0;const sl=document.getElementById("hmSlot");if(sl)sl.innerHTML='<p class="sub" style="text-align:center;padding:40px 0">The map couldn\'t load. Check your connection.</p>';};document.head.appendChild(s);}
 /* Collapsible cards (Today) */
 function cKey(sec){const h2=sec.querySelector("h2"),eb=sec.querySelector(".eb");let k=eb?eb.textContent.split("·")[0].trim():"";if(!k||/\d/.test(k))k=h2?h2.textContent.trim():k;return UI.tab+":"+k;}
 function cGet(){try{return JSON.parse(localStorage.getItem("mt-mini")||"{}");}catch(e){return {};}}

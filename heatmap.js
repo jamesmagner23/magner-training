@@ -169,9 +169,9 @@ function initMap(){
   HM.map=map;
   map.on("load",()=>{
     map.addSource("heat",{type:"geojson",data:{type:"FeatureCollection",features:[]},tolerance:0.3});
-    const lw=["interpolate",["exponential",1.5],["zoom"],10,1.1,13,2.2,16,4.6,18,7];
-    map.addLayer({id:"heat-glow",type:"line",source:"heat",layout:{"line-cap":"round","line-join":"round","line-sort-key":["get","b"]},paint:{"line-color":["get","c"],"line-width":["*",lw,3.2],"line-blur":["*",lw,2.4],"line-opacity":0.38}});
-    map.addLayer({id:"heat",type:"line",source:"heat",layout:{"line-cap":"round","line-join":"round","line-sort-key":["get","b"]},paint:{"line-color":["get","c"],"line-width":lw}});
+    const lw=(k)=>["interpolate",["exponential",1.5],["zoom"],10,1.1*k,13,2.2*k,16,4.6*k,18,7*k];
+    map.addLayer({id:"heat-glow",type:"line",source:"heat",layout:{"line-cap":"round","line-join":"round","line-sort-key":["get","b"]},paint:{"line-color":["get","c"],"line-width":lw(3.2),"line-blur":lw(2.4),"line-opacity":0.38}});
+    map.addLayer({id:"heat",type:"line",source:"heat",layout:{"line-cap":"round","line-join":"round","line-sort-key":["get","b"]},paint:{"line-color":["get","c"],"line-width":lw(1)}});
     HM.ready=true;paint();msg("");
   });
   map.on("error",e=>{if(e&&e.error&&/tiles|source|style/i.test(String(e.error.message||"")))console.warn(e.error);});
