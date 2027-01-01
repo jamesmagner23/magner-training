@@ -1,4 +1,4 @@
-/* Stacking run map: every run you've logged, coloured by how often you've run each street.
+/* Stacking run map (on the Performance tab): every run you've logged, coloured by how often you've run each street.
    Route history (pre sync) lives in heat-routes.json, encrypted. Its key sits in Supabase behind your sign-in.
    New runs come straight from the daily Strava sync (runs with a poly). */
 (function(){
@@ -15,13 +15,14 @@ window.HM=HM;
 
 function css(){if(document.getElementById("hmCss"))return;const s=document.createElement("style");s.id="hmCss";s.textContent=`
 .hm{--hm-bg:#05070c;--hm-card:#0c0f16;--hm-ink:#eef2f8;--hm-ink2:#a9b3c2;--hm-line:rgba(255,255,255,.08)}
-.hm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 12px}
-.hm-head h1{margin:0;font-size:28px}
+.hm-slot{margin:18px 0 6px}
+.hm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 12px}
+.hm-head h2{margin:0;font-size:20px;font-weight:500;letter-spacing:-.01em;color:var(--ink)}
 .hm-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sunken,#141417)}
 .hm-seg button{font:inherit;font-size:13px;font-weight:500;padding:7px 12px;border-radius:999px;color:var(--ink2);background:transparent;border:0;white-space:nowrap}
 .hm-seg button[aria-pressed="true"]{background:var(--card,#26272b);color:var(--ink)}
 html:not(.lite) .hm-seg{background:#15161a}html:not(.lite) .hm-seg button[aria-pressed="true"]{background:#2b2d33;color:#fff}
-.hm-box{position:relative;height:min(62vh,560px);min-height:340px;border-radius:22px;overflow:hidden;background:var(--hm-bg);box-shadow:inset 0 0 0 1px var(--hm-line)}
+.hm-box{position:relative;height:min(54vh,480px);min-height:320px;border-radius:22px;overflow:hidden;background:var(--hm-bg);box-shadow:inset 0 0 0 1px var(--hm-line)}
 .hm-map{position:absolute;inset:0}
 .hm-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--hm-ink2);font-size:14px;line-height:1.5}
 .hm-x{position:absolute;top:12px;right:12px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(14,17,24,.78);color:#fff;font-size:22px;line-height:38px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
@@ -145,7 +146,7 @@ function webgl(){try{const c=document.createElement("canvas");return !!(c.getCon
 
 function buildRoot(){
   const el=document.createElement("div");el.className="hm";
-  el.innerHTML='<div class="hm-head"><h1>Your run map</h1><div class="hm-seg" role="group" aria-label="Which runs">'+
+  el.innerHTML='<div class="hm-head"><h2>Your run map</h2><div class="hm-seg" role="group" aria-label="Which runs">'+
     '<button type="button" data-hmf="all">All</button><button type="button" data-hmf="year">'+new Date().getFullYear()+'</button><button type="button" data-hmf="30">30 days</button></div></div>'+
     '<div class="hm-box"><div class="hm-map" id="hmMap"></div><div class="hm-msg" id="hmMsg">Loading your routes</div><button type="button" class="hm-x" id="hmX" aria-label="Show all runs" hidden>×</button><div class="hm-tip" id="hmTip" hidden></div></div>'+
     '<div class="hm-leg"><span>Once</span><span class="hm-bar" aria-hidden="true"></span><span id="hmMax"></span></div>'+
@@ -163,7 +164,7 @@ function initMap(){
   if(HM.map)return;
   if(!webgl()){msg("This device can't draw the 3D map.");return;}
   const c=calc();const center=c.hot||[144.99,-37.91];
-  const map=new maplibregl.Map({container:$h("#hmMap"),style:style(),center,zoom:12.4,pitch:52,bearing:-12,maxPitch:70,attributionControl:false,dragRotate:true,fadeDuration:0});
+  const map=new maplibregl.Map({container:$h("#hmMap"),style:style(),center,zoom:12.4,pitch:52,bearing:-12,maxPitch:70,attributionControl:false,dragRotate:true,fadeDuration:0,cooperativeGestures:matchMedia("(pointer:coarse)").matches});
   map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}),"bottom-right");
   map.touchZoomRotate.enableRotation();
   HM.map=map;

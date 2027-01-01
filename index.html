@@ -1165,7 +1165,7 @@ html.lite .fmap{background:#0b0c0e}html.lite .fmap h2{color:#fff!important}
 
 .gbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:10px 12px 10px 16px;border-radius:18px;background:rgba(221,242,106,.10);color:#DDF26A;font-size:12.5px}
 .gbar button{font-size:12.5px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff}
-body.guest #fab,body.guest [data-tab="settings"],body.guest [data-tab="coach"],body.guest [data-tab="bloods"],body.guest [data-tab="map"],body.guest .bl-link,body.guest .tl-add,body.guest .gt-tick,body.guest [data-feel],body.guest .rh-feel{display:none!important}
+body.guest #fab,body.guest [data-tab="settings"],body.guest [data-tab="coach"],body.guest [data-tab="bloods"],body.guest .bl-link,body.guest .tl-add,body.guest .gt-tick,body.guest [data-feel],body.guest .rh-feel{display:none!important}
 html.lite .gbar{color:#5a6a00;background:rgba(90,106,0,.1)}html.lite .gbar button{background:rgba(0,0,0,.06);color:#141416}
 
 .mus-fig{margin:6px -18px 0}.mus-fb{display:flex;justify-content:space-around;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);margin:2px 0 10px}
@@ -1312,7 +1312,7 @@ function hideSignin(){$("#signin").hidden=true;$("#app").hidden=false;$("#topbar
 
 const S={chat:[],bloods:{},sleep:{},weeks:{},runs:{},log:{},lifts:{},meals:{},notes:[],settings:{vdot:52,goalMarathon:"2:57:00"},db:null,loaded:false};
 const UI={tab:"today",sel:null,openWeek:null,recipe:4};
-try{const t=localStorage.getItem("mt-tab"); if(t&&t!=="runs") UI.tab=t;}catch(e){}
+try{const t=localStorage.getItem("mt-tab"); if(t&&t!=="runs") UI.tab=t==="map"?"fitness":t;}catch(e){}
 
 /* utils */
 const $=(s,r=document)=>r.querySelector(s);
@@ -1743,7 +1743,7 @@ function perfTiles(){const v=+S.settings.vdot||52,gv=goalVdot(),goal=pDur(S.sett
 
 function vFitness(){
   const v=+S.settings.vdot||52, Z=ZONES(), gv=goalVdot();
-  let h='<div class="thead"><h1>Performance</h1></div>'+perfHero()+perfTiles()+climbCard();
+  let h='<div class="thead"><h1>Performance</h1></div>'+perfHero()+perfTiles()+climbCard()+(S.guest?'':'<div id="hmSlot" class="hm-slot"></div>');
   const det=(k,label,sub,fn)=>{const o=UI.pOpen&&UI.pOpen[k];return '<section class="pdet'+(o?' open':'')+'" id="pd-'+k+'"><button type="button" class="pd-h" data-pdet="'+k+'"><span><b>'+label+'</b><small>'+sub+'</small></span><i>'+(o?'−':'+')+'</i></button>'+(o?'<div class="pd-b">'+fn()+'</div>':'')+'</section>';};
   h+='<div class="pdets">'+det("eff","Effort breakdown","Each day, coloured by zone, against your usual range",effortCard)+det("ready","Race readiness","Marathon pace km, volume streak, predicted finish",readyCard)+det("pace","Pace check","How recent sessions hit their targets",()=>paceCard(false))+det("more","Zones, threshold and predictions","Recipe, efficiency, threshold trend, pace ranges, race times",()=>fitMore(v,Z,gv))+det("load","Fitness, fatigue and form","The coach chart",loadCard)+'</div>';
   return h;
@@ -3789,9 +3789,9 @@ function openLogger(L){
 }
 
 /* Shell */
-const TABS=[["today","Today"],["plan","Plan"],["fitness","Performance"],["map","Map"],["gym","Gym"],["body","Body"]];
+const TABS=[["today","Today"],["plan","Plan"],["fitness","Performance"],["gym","Gym"],["body","Body"]];
 function vMap(){return '<div id="hmSlot"></div>';}
-function mountMap(){if(window.hmMount){hmMount();return;}if(window._hmL)return;window._hmL=1;const s=document.createElement("script");s.src="heatmap.js?v=3";s.onload=()=>{if(UI.tab==="map")hmMount();};s.onerror=()=>{window._hmL=0;const sl=document.getElementById("hmSlot");if(sl)sl.innerHTML='<p class="sub" style="text-align:center;padding:40px 0">The map couldn\'t load. Check your connection.</p>';};document.head.appendChild(s);}
+function mountMap(){if(window.hmMount){hmMount();return;}if(window._hmL)return;window._hmL=1;const s=document.createElement("script");s.src="heatmap.js?v=4";s.onload=()=>{if(UI.tab==="fitness")hmMount();};s.onerror=()=>{window._hmL=0;const sl=document.getElementById("hmSlot");if(sl)sl.innerHTML='<p class="sub" style="text-align:center;padding:40px 0">The map couldn\'t load. Check your connection.</p>';};document.head.appendChild(s);}
 /* Collapsible cards (Today) */
 function cKey(sec){const h2=sec.querySelector("h2"),eb=sec.querySelector(".eb");let k=eb?eb.textContent.split("·")[0].trim():"";if(!k||/\d/.test(k))k=h2?h2.textContent.trim():k;return UI.tab+":"+k;}
 function cGet(){try{return JSON.parse(localStorage.getItem("mt-mini")||"{}");}catch(e){return {};}}
@@ -3802,18 +3802,18 @@ function addCollapse(root){const st=cGet();root.querySelectorAll("section.card,s
 
 function guestBar(){return S.guest?'<div class="gbar"><span>Viewing James\'s training · view only'+(typeof S.guest==="string"?' · as of '+fD(S.guest):'')+'</span><button type="button" onclick="location.href=location.pathname">Exit</button></div>':'';}
 function render(){
-  const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,map:vMap,gym:vGym,meals:vFuel,runs:vRuns,coach:vCoach,bloods:vBloods,body:vBody,settings:vSettings}[UI.tab]||vToday;
+  const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,map:vFitness,gym:vGym,meals:vFuel,runs:vRuns,coach:vCoach,bloods:vBloods,body:vBody,settings:vSettings}[UI.tab]||vToday;
   $("#app").innerHTML=guestBar()+v();
   if(S.db&&!S.guest)passwordPrompt();
   {const mb=document.getElementById("moreBtn");if(mb)mb.classList.toggle("on",UI.tab==="meals"||UI.tab==="coach"||UI.tab==="settings");document.querySelectorAll("#moreMenu [data-tab]").forEach(b=>b.setAttribute("aria-current",UI.tab===b.dataset.tab?"page":"false"));}
-  const NIC={"today": "<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>", "plan": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 10h16M9 3v4M15 3v4\"/>", "fitness": "<path d=\"M6 20V12M12 20V5M18 20v-9\"/>", "map": "<path d=\"M9 4 4 6v14l5-2 6 2 5-2V4l-5 2-6-2zM9 4v14M15 6v14\"/>", "gym": "<path d=\"M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10\"/>", "body": "<path d=\"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z\"/>"};$("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]||(t[0]==="body"&&UI.tab==="bloods")||(t[0]==="today"&&UI.tab==="meals"&&0)?"page":"false")+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(NIC[t[0]]||'')+'</svg><span>'+t[1]+'</span></button>').join("");
+  const NIC={"today": "<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>", "plan": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 10h16M9 3v4M15 3v4\"/>", "fitness": "<path d=\"M6 20V12M12 20V5M18 20v-9\"/>", "gym": "<path d=\"M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10\"/>", "body": "<path d=\"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z\"/>"};$("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]||(t[0]==="body"&&UI.tab==="bloods")||(t[0]==="today"&&UI.tab==="meals"&&0)?"page":"false")+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(NIC[t[0]]||'')+'</svg><span>'+t[1]+'</span></button>').join("");
   RACE_DATE=(S.settings&&S.settings.raceDate)||"2027-04-18"; RACE_NAME=(S.settings&&S.settings.raceName)||"Ballarat";
   $("#raceChip").innerHTML=(S.settings&&S.settings.noRace)?'Maintenance':esc(RACE_NAME)+' <b>'+Math.max(0,dBetween(TODAY,RACE_DATE))+'d</b>';
   $("#fab").style.display=S.db&&UI.tab==="gym"?"":"none";
   if(UI.tab==="today")addCollapse($("#app"));
   {const gw=document.querySelector("#app .gpw");if(gw)addCollapse(gw);}
   bind($("#app")); scrollTo(0,y);
-  if(UI.tab==="map")mountMap();
+  if(UI.tab==="fitness")mountMap();
 }
 function setTab(t){UI.tab=t;UI.sel=null;try{localStorage.setItem("mt-tab",t);}catch(e){}closeSheet();render();scrollTo(0,0);}
 document.addEventListener("toggle",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("rc")){UI.rcOpen=e.target.open;return;}if(e.target&&e.target.id==="loadDet"&&UI.loadOpen!==e.target.open){UI.loadOpen=e.target.open;render();}},true);
