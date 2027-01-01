@@ -1202,6 +1202,8 @@ html.lite .fs-q button,html.lite .qa-sp button,html.lite .pq-b,html.lite .wk-row
 .scan{position:relative;border-radius:20px;overflow:hidden;background:#000;margin-bottom:10px}.scan video{display:block;width:100%;max-height:46vh;object-fit:cover}
 .scan-frame{position:absolute;left:12%;right:12%;top:30%;height:30%;border:2px solid #DDF26A;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 .scan-t{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:13px;color:#fff}.scan .btn{position:absolute;right:10px;bottom:10px}
+
+.wt-f{display:flex;align-items:center;gap:8px;margin-top:12px}.wt-f input{flex:1;min-width:0;font-size:18px!important;text-align:center}.wt-u{color:var(--ink3);font-size:14px}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1540,6 +1542,9 @@ function dotBar(f){f=Math.max(0,Math.min(1,f));let g='';for(let i=0;i<40;i++){co
  app.addEventListener("touchstart",e=>{if(UI.tab!=="today"||e.target.closest("svg.scrub,input,textarea,.wkc"))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();},{passive:true});
  app.addEventListener("touchend",e=>{if(UI.tab!=="today"||!st)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;st=0;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;
   const cur=UI.sel||TODAY,nx=addD(cur,dx<0?1:-1);if(!dayIndex()[nx])return;UI.sel=nx===TODAY?null:nx;UI.shOpen=false;render();},{passive:true});}
+document.addEventListener("submit",async e=>{if(e.target.id!=="wtF")return;e.preventDefault();const v=+String($("#wtIn").value).replace(",",".");
+  if(!(v>=40&&v<=200)){toast("Enter your weight in kg");return;}const doc=Object.assign({},S.log[TODAY]||{date:TODAY},{date:TODAY,weight:Math.round(v*10)/10});S.log[TODAY]=doc;
+  try{await S.db.doc("log/"+TODAY).set(doc);toast("Logged "+doc.weight.toFixed(1)+" kg");}catch(err){toast("Couldn't save");}render();});
 document.addEventListener("submit",async e=>{if(e.target.id!=="setCode")return;e.preventDefault();if(await saveCode($("#setCodeN").value))$("#setCodeN").value="";});
 document.addEventListener("click",e=>{const tb=e.target.closest&&e.target.closest("[data-theme]");if(!tb)return;try{localStorage.setItem("mt-theme",tb.dataset.theme);}catch(x){}
   const t=tb.dataset.theme,d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";render();});
@@ -3016,8 +3021,10 @@ function loadRead(all,now,dC){
 function weightCard(){
   const pts=Object.values(S.log).filter(l=>l.weight).sort((a,b)=>a.date.localeCompare(b.date));
   const goal=+S.settings.weightGoal||87;
-  let h='<section class="card pad"><div class="eb">Body weight</div><h2>Weight trend</h2><div class="sub">7-day average of morning weigh-ins · race target '+goal+' kg by April</div>';
-  if(!pts.length)return h+'<div class="empty">Log your weight each morning in the day log. One reading means little; the weekly average is what counts.</div></section>';
+  const tw=(S.log[TODAY]||{}).weight;
+  let h='<section class="card pad"><div class="eb">Body weight</div><h2>Weight trend</h2><div class="sub">7-day average of morning weigh-ins · race target '+goal+' kg by April</div>'+
+   '<form class="wt-f" id="wtF"><input id="wtIn" type="number" inputmode="decimal" step="0.1" min="40" max="200" placeholder="'+(tw?tw.toFixed(1):'Today\'s weight')+'" aria-label="Today\'s weight in kg"><span class="wt-u">kg</span><button class="btn" type="submit">'+(tw?'Update':'Log')+'</button></form>'+(tw?'<div class="sub" style="margin-top:6px">Logged today: '+tw.toFixed(1)+' kg</div>':'');
+  if(!pts.length)return h+'<div class="empty">Log your weight above each morning. One reading means little; the weekly average is what counts.</div></section>';
   const avg=pts.map((p,i)=>{const from=addD(p.date,-6);const win=pts.filter(q=>q.date>=from&&q.date<=p.date);return {x:p.date,y:win.reduce((a,q)=>a+q.weight,0)/win.length};});
   const cur=avg[avg.length-1].y; const wk=avg.filter(a=>a.x<=addD(TODAY,-7)).pop();
   const lastW=pts[pts.length-1].date, stale=lastW<addD(TODAY,-7); const rate=wk&&!stale?cur-wk.y:null; const weeks=Math.max(1,dBetween(TODAY,RACE_DATE)/7); const need=(goal-cur)/weeks;
