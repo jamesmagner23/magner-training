@@ -1209,6 +1209,28 @@ html.lite .fs-q button,html.lite .qa-sp button,html.lite .pq-b,html.lite .wk-row
 .nig-q button{height:34px;border-radius:10px;background:rgba(255,255,255,.07);color:var(--ink);font-size:13px}.nig-q button[aria-pressed=true]{background:#DDF26A;color:#000}
 .nig-g{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:8px}
 html.lite .nig-q button{background:rgba(0,0,0,.05)}
+
+.hbody{border-radius:30px;background:#0b0c0e;padding:16px 14px 18px;margin-bottom:14px}
+.hb-top{display:flex;justify-content:space-between;align-items:flex-end;padding:0 4px}.hb-top h2{font-size:22px;font-weight:500;margin-top:2px}
+.hb-flip{display:flex;gap:4px;background:rgba(255,255,255,.07);border-radius:999px;padding:3px}.hb-flip button{font-size:12.5px;padding:6px 12px;border-radius:999px;color:var(--ink3)}.hb-flip button[aria-pressed=true]{background:#fff;color:#000}
+.hb-stage{perspective:1100px;margin:10px auto 0;width:min(100%,340px)}
+.hb-fig{position:relative;aspect-ratio:584/876;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.2,1)}.hb-fig.back{transform:rotateY(180deg)}
+.hb-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border-radius:24px;background:#000}.hb-face.b{transform:rotateY(180deg)}
+.hb-face img{position:absolute;top:0;height:100%;width:200%;max-width:none}.hb-face.f img{left:0}.hb-face.b img{left:-100%}
+.hpin{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 18px var(--c)}
+.hpin.on::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--c);animation:hpulse 1.8s ease-out infinite}
+.hpin.sel{width:24px;height:24px;margin:-12px 0 0 -12px;box-shadow:0 0 0 3px #fff,0 0 24px var(--c)}
+@keyframes hpulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.8);opacity:0}}
+.hb-sel{margin:12px 4px 0;padding:14px;border-radius:20px;background:rgba(255,255,255,.06)}.hb-sel b{display:block;font-size:17px;font-weight:500;margin-top:6px}.hb-sel p{font-size:13.5px;line-height:1.45;color:var(--ink2);margin-top:8px;white-space:pre-wrap}
+.hb-t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}.hb-act{display:flex;gap:8px;margin-top:10px}
+.hb-hint{text-align:center;font-size:12.5px;color:var(--ink3);padding:10px 10px 0}
+.hb-flag{margin:12px 4px 0;padding:10px 12px;border-radius:14px;background:rgba(240,138,93,.12);color:#F2A27C;font-size:12.5px;line-height:1.4}
+.hb-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.hb-kpis>div{background:rgba(255,255,255,.05);border-radius:16px;padding:10px}.hb-kpis span{display:block;font-size:11px;color:var(--ink3)}.hb-kpis b{display:block;font-size:15px;font-weight:600;margin-top:3px}.hb-kpis small{font-size:11px;color:var(--ink3)}.hb-kpis .due b{color:#F08A5D}
+.hlist .hrow{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}.hlist .hrow:last-child{border:0}
+.hrow i{width:10px;height:10px;border-radius:50%}.hrow b{display:block;font-weight:500}.hrow small{display:block;font-size:12px;color:var(--ink3)}.hrow em{font-style:normal;text-align:right;font-size:13px}.hrow em small{text-align:right}.hrow.sel b{color:#DDF26A}
+.hf-types{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.hf-types button{font-size:13px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--ink2)}.hf-types button[aria-pressed=true]{background:#DDF26A;color:#000}
+.sheet-h{display:flex;justify-content:space-between;align-items:center}
+html.lite .hbody{background:#0b0c0e}html.lite .hbody h2,html.lite .hb-sel b{color:#fff!important}
 </style>
 
 <script>(function(){try{var t=localStorage.getItem("mt-theme")||"night";var d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("lite",d);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#EFEEEA":"#000000";}catch(e){}})();</script>
@@ -1310,7 +1332,7 @@ function passwordPrompt(){
 function showSignin(){$("#signin").hidden=false;$("#app").hidden=true;$("#topbar").hidden=true;}
 function hideSignin(){$("#signin").hidden=true;$("#app").hidden=false;$("#topbar").hidden=false;}
 
-const S={chat:[],bloods:{},sleep:{},weeks:{},runs:{},log:{},lifts:{},meals:{},notes:[],settings:{vdot:52,goalMarathon:"2:57:00"},db:null,loaded:false};
+const S={health:{},chat:[],bloods:{},sleep:{},weeks:{},runs:{},log:{},lifts:{},meals:{},notes:[],settings:{vdot:52,goalMarathon:"2:57:00"},db:null,loaded:false};
 const UI={tab:"today",sel:null,openWeek:null,recipe:4};
 try{const t=localStorage.getItem("mt-tab"); if(t&&t!=="runs") UI.tab=t==="map"?"fitness":t;}catch(e){}
 
@@ -1743,7 +1765,7 @@ function perfTiles(){const v=+S.settings.vdot||52,gv=goalVdot(),goal=pDur(S.sett
 
 function vFitness(){
   const v=+S.settings.vdot||52, Z=ZONES(), gv=goalVdot();
-  let h='<div class="thead"><h1>Performance</h1></div>'+perfHero()+perfTiles()+climbCard()+(S.guest?'':'<div id="hmSlot" class="hm-slot"></div>');
+  let h='<div class="thead"><h1>Performance</h1></div>'+perfHero()+perfTiles()+climbCard()+(S.guest?'':'<div id="hmSlot" class="hm-slot"></div>')+fatigueCard();
   const det=(k,label,sub,fn)=>{const o=UI.pOpen&&UI.pOpen[k];return '<section class="pdet'+(o?' open':'')+'" id="pd-'+k+'"><button type="button" class="pd-h" data-pdet="'+k+'"><span><b>'+label+'</b><small>'+sub+'</small></span><i>'+(o?'−':'+')+'</i></button>'+(o?'<div class="pd-b">'+fn()+'</div>':'')+'</section>';};
   h+='<div class="pdets">'+det("eff","Effort breakdown","Each day, coloured by zone, against your usual range",effortCard)+det("ready","Race readiness","Marathon pace km, volume streak, predicted finish",readyCard)+det("pace","Pace check","How recent sessions hit their targets",()=>paceCard(false))+det("more","Zones, threshold and predictions","Recipe, efficiency, threshold trend, pace ranges, race times",()=>fitMore(v,Z,gv))+det("load","Fitness, fatigue and form","The coach chart",loadCard)+'</div>';
   return h;
@@ -1959,8 +1981,8 @@ function bloodsRow(){
   return '<button type="button" class="card pad bl-link" data-tab="bloods"><span><span class="eb">Blood tests</span><b>'+ds.length+' tests · last '+fD(last)+(fl?' · '+fl+' flagged':'')+'</b><span class="sub">Results, trends and what changed</span></span><span class="r">›</span></button>';
 }
 function vBody(){
-  let h='<div class="thead"><h1>Body</h1></div>'+fatigueCard();
-  h+='<div class="cols two"><div class="stack">'+recTrendCard()+tiredCard()+'</div><div class="stack">'+niggleCard()+weightCard()+bloodsRow()+'</div></div>';
+  let h='<div class="thead"><h1>Health</h1></div>'+healthCard()+bloodsRow();
+  h+='<div class="cols two" style="margin-top:14px"><div class="stack">'+niggleCard()+weightCard()+'</div><div class="stack">'+recTrendCard()+tiredCard()+'</div></div>';
   return h;
 }
 function vSettings(){
@@ -3053,6 +3075,55 @@ document.addEventListener("click",e=>{const v=e.target.closest&&e.target.closest
   const r=e.target.closest&&e.target.closest("[data-nige]");if(r){UI.nigEd=UI.nigEd===r.dataset.nige?null:r.dataset.nige;render();}});
 document.addEventListener("submit",e=>{if(e.target.id!=="nigF")return;e.preventDefault();nigSave($("#ngA").value,$("#ngS").value,$("#ngV").value);});
 
+/* ===== Health: long-term log on a 3D body ===== */
+const HTYPES={illness:["Illness","#F08A5D"],injury:["Injury","#F08A5D"],scan:["Scan","#8EA0FF"],surgery:["Surgery","#8EA0FF"],doctor:["Doctor visit","#8FB8A0"],test:["Blood or other test","#8FB8A0"],checkup:["Check-up","#8FB8A0"],prescription:["Prescription","#DDF26A"],symptom:["Symptom","#F2A27C"],other:["Other","#9aa0a8"]};
+const HAREA={general:["Whole body","front",375,300],head:["Head, sinus, ears","front",375,112],throat:["Throat","front",375,172],chest:["Chest, lungs","front",375,248],abdomen:["Abdomen","front",375,340],
+ shoulder:["Shoulder","front",[290,225],[460,225]],elbow:["Elbow","front",[262,340],[490,340]],wrist:["Wrist, hand","front",[215,440],[535,440]],hip:["Hip","front",[335,440],[415,440]],groin:["Groin","front",375,458],
+ quad:["Thigh","front",[325,520],[425,520]],knee:["Knee","front",[325,612],[425,612]],shin:["Shin","front",[320,700],[425,700]],ankle:["Ankle","front",[320,782],[428,782]],foot:["Foot","front",[315,815],[435,815]],
+ neck:["Neck","back",795,168],upperback:["Upper back","back",795,240],lowerback:["Lower back","back",795,358],glute:["Glute","back",[835,420],[755,420]],hamstring:["Hamstring","back",[835,550],[755,550]],calf:["Calf","back",[835,680],[755,680]],achilles:["Achilles","back",[835,772],[755,772]]};
+function hPin(e){const a=HAREA[e.area]||HAREA.general;let x,y;if(Array.isArray(a[2])){const p=e.side==="Left"?a[3]:a[2];x=p[0];y=p[1];}else{x=a[2];y=a[3];}return {view:a[1],x,y};}
+function hList(){const bl=Object.entries(S.bloods||{}).filter(([k,b])=>b&&b.date&&b.lab).map(([k,b])=>({id:'bl-'+k,type:'test',title:'Blood test'+(b.lab?' · '+b.lab:''),date:b.date,area:'general',status:'resolved',notes:'Full results in Blood tests.',auto:1}));
+  const seen={};return Object.entries(S.health||{}).filter(([k,e])=>e&&!e.deleted&&e.title).map(([id,e])=>({id,...e})).concat(bl).filter(e=>{const k=e.type+e.date;if(e.auto&&seen[k])return false;seen[k]=1;return true;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
+function hAgo(d){const m=Math.round(dBetween(d,TODAY)/30.4);return m<1?'this month':m<12?m+' mo ago':(Math.round(m/12*10)/10)+' yr ago';}
+function healthCard(){const L=hList(),view=UI.hView||"front",sel=UI.hSel;
+  const cnt={};const pins=L.filter(e=>hPin(e).view===view).map(e=>{const p=Object.assign({},hPin(e)),ky=p.x+","+p.y,n=cnt[ky]=(cnt[ky]||0)+1;if(n>1)p.x+=(n%2?1:-1)*Math.ceil((n-1)/2)*22;on=e.status==="ongoing",c=HTYPES[e.type]?HTYPES[e.type][1]:"#9aa0a8";
+    return '<button type="button" class="hpin'+(on?' on':'')+(sel===e.id?' sel':'')+'" data-hsel="'+e.id+'" style="left:'+(((p.view==="back"?p.x-584:p.x))/584*100).toFixed(2)+'%;top:'+(p.y/876*100).toFixed(2)+'%;--c:'+c+'" aria-label="'+esc(e.title)+'"></button>';}).join("");
+  const y1=L.filter(e=>(e.type==="doctor"||e.type==="checkup")&&e.date>addD(TODAY,-365)).length,y0=L.filter(e=>(e.type==="doctor"||e.type==="checkup")&&e.date<=addD(TODAY,-365)&&e.date>addD(TODAY,-730)).length;
+  const bl=Object.values(S.bloods||{}).filter(b=>b&&b.lab).map(b=>b.date).filter(Boolean).sort().pop(),blDue=bl?addD(bl,182):null;
+  const ck=L.filter(e=>e.type==="checkup").map(e=>e.date).sort().pop(),ckDue=ck?addD(ck,365):null;
+  const ongoing=L.filter(e=>e.status==="ongoing");const rxOn=L.filter(e=>e.type==="prescription"&&e.days&&addD(e.date,e.days)>=TODAY);
+  const ill=L.filter(e=>(e.type==="illness"||e.type==="symptom")&&e.date>addD(TODAY,-90)).length;
+  const due=[];if(blDue)due.push(['Blood test',blDue<=TODAY?'due now':'due '+fD(blDue),blDue<=addD(TODAY,30)]);else due.push(['Blood test','no date yet',true]);
+  due.push(['GP check-up',ckDue?(ckDue<=TODAY?'due now':'due '+fD(ckDue)):'log your last one',!ckDue||ckDue<=addD(TODAY,30)]);
+  const s=sel?L.find(e=>e.id===sel)||null:null;
+  let h='<section class="hbody"><div class="hb-top"><div><span class="tl-l">Health history</span><h2>'+(ongoing.length?ongoing.length+' ongoing':'All clear')+'</h2></div><div class="hb-flip"><button type="button" data-hview="front" aria-pressed="'+(view==="front")+'">Front</button><button type="button" data-hview="back" aria-pressed="'+(view==="back")+'">Back</button></div></div>'+
+   '<div class="hb-stage"><div class="hb-fig '+view+'"><div class="hb-face f"><img src="body-map.jpg?v=1" alt="" style="object-position:0 0">'+(view==="front"?pins:'')+'</div><div class="hb-face b"><img src="body-map.jpg?v=1" alt="" style="object-position:100% 0">'+(view==="back"?pins:'')+'</div></div></div>'+
+   (s?'<div class="hb-sel"><span class="hb-t" style="--c:'+(HTYPES[s.type]||HTYPES.other)[1]+'">'+(HTYPES[s.type]||HTYPES.other)[0]+'</span><b>'+esc(s.title)+'</b><span class="sub">'+(HAREA[s.area]||HAREA.general)[0]+(s.side?' · '+s.side:'')+' · '+fD(s.date)+' · '+hAgo(s.date)+(s.status==="ongoing"?' · ongoing':'')+'</span>'+(s.med?'<p><b style="display:inline;font-size:13.5px">Rx:</b> '+esc(s.med)+(s.days?' · '+s.days+' days':'')+'</p>':'')+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'<div class="hb-act">'+(s.auto?'<button type="button" class="pillbtn ghost" data-tab="bloods">Open results</button>':'<button type="button" class="pillbtn ghost" data-hedit="'+s.id+'">Edit</button>')+(s.status==="ongoing"?'<button type="button" class="pillbtn ghost" data-hres="'+s.id+'">Mark resolved</button>':'')+'</div></div>':'<div class="hb-hint">Tap a dot to see it. Coral is ongoing or an illness or injury, blue is scans and surgery, sage is visits and tests.</div>')+
+   (ill>=2||rxOn.length?'<div class="hb-flag">'+(ill>=2?ill+' illness or symptom entries in 90 days. Worth raising the pattern with your GP.':'')+(rxOn.length?' On '+rxOn.map(r=>esc(r.med||r.title)).join(", ")+' until '+fD(addD(rxOn[0].date,rxOn[0].days))+'.':'')+'</div>':'')+
+   '<div class="hb-kpis"><div><span>Doctor visits, 12 months</span><b>'+y1+'</b><small>'+(y0?(y1>y0?'up from '+y0:y1<y0?'down from '+y0:'same as before'):'first year logged')+'</small></div>'+due.map(d=>'<div class="'+(d[2]?'due':'')+'"><span>'+d[0]+'</span><b>'+d[1]+'</b></div>').join("")+'</div>'+
+   '<button type="button" class="pillbtn" data-hadd="1" style="margin:14px auto 0;display:flex">Log something <i>+</i></button></section>';
+  h+='<section class="card pad hlist"><div class="eb">Timeline</div>'+(L.length?L.map(e=>{const t=HTYPES[e.type]||HTYPES.other;return '<button type="button" class="hrow'+(sel===e.id?' sel':'')+'" data-hsel="'+e.id+'"><i style="background:'+t[1]+'"></i><span><b>'+esc(e.title)+'</b><small>'+t[0]+' · '+(HAREA[e.area]||HAREA.general)[0]+(e.side?' · '+e.side:'')+(e.status==="ongoing"?' · ongoing':'')+'</small></span><em>'+fD(e.date)+'<small>'+hAgo(e.date)+'</small></em></button>';}).join(""):'<div class="empty">Nothing yet. Log illnesses, injuries, scans, surgery and doctor visits here.</div>')+'</section>';
+  return h;}
+function hSheet(id){const e=id&&S.health[id]?S.health[id]:{type:"illness",date:TODAY,area:"general",side:"",status:"ongoing",title:"",notes:""};
+  const opt=(o,v)=>Object.entries(o).map(([k,x])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+(Array.isArray(x)?x[0]:x)+'</option>').join("");
+  $("#sheetRoot").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Health entry"><div class="sheet-h"><span class="eb">'+(id?'Edit entry':'Log to health history')+'</span><button type="button" class="pillbtn ghost" data-hclose="1">Close</button></div>'+
+   '<form id="hF" class="hf"><div class="hf-types">'+Object.entries(HTYPES).map(([k,t])=>'<button type="button" data-htype="'+k+'" aria-pressed="'+(k===e.type)+'">'+t[0]+'</button>').join("")+'</div><input type="hidden" id="hfT" value="'+e.type+'">'+
+   '<div class="field"><label for="hfN">What was it?</label><input id="hfN" value="'+esc(e.title||"")+'" placeholder="e.g. Chest infection, MRI left foot, GP check-up" required></div>'+
+   '<div class="grid2"><div class="field"><label for="hfD">Date</label><input id="hfD" type="date" value="'+e.date+'"></div><div class="field"><label for="hfS">Status</label><select id="hfS"><option value="ongoing"'+(e.status==="ongoing"?' selected':'')+'>Ongoing</option><option value="resolved"'+(e.status!=="ongoing"?' selected':'')+'>Resolved</option></select></div></div>'+
+   '<div class="grid2"><div class="field"><label for="hfA">Where on the body</label><select id="hfA">'+opt(HAREA,e.area)+'</select></div><div class="field"><label for="hfSd">Side</label><select id="hfSd"><option value="">None</option><option'+(e.side==="Left"?' selected':'')+'>Left</option><option'+(e.side==="Right"?' selected':'')+'>Right</option></select></div></div>'+
+   '<div class="grid2 hf-rx"><div class="field"><label for="hfMed">Medication and dose</label><input id="hfMed" value="'+esc(e.med||"")+'" placeholder="e.g. Amoxicillin 500 mg 3x a day"></div><div class="field"><label for="hfDays">Course (days)</label><input id="hfDays" type="number" inputmode="numeric" value="'+(e.days||"")+'"></div></div>'+
+   '<div class="field"><label for="hfNo">Summary and notes</label><textarea id="hfNo" rows="4" placeholder="Symptoms, what the doctor said, results, next steps">'+esc(e.notes||"")+'</textarea></div>'+
+   '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" type="submit">Save</button>'+(id?'<button type="button" class="btn ghost" data-hdel="'+id+'">Delete</button>':'')+'</div></form></div></div>';
+  $("#hF").onsubmit=async ev=>{ev.preventDefault();const nid=id||($("#hfD").value+"-"+Date.now().toString(36).slice(-5));const d={type:$("#hfT").value,title:$("#hfN").value.trim(),date:$("#hfD").value||TODAY,status:$("#hfS").value,area:$("#hfA").value,side:$("#hfSd").value,notes:$("#hfNo").value.trim(),med:$("#hfMed").value.trim(),days:+$("#hfDays").value||0};
+    if(!d.title){toast("Add what it was");return;}S.health[nid]=d;try{await S.db.doc("health/"+nid).set(d);}catch(x){}UI.hSel=nid;UI.hView=hPin(d).view;$("#sheetRoot").innerHTML="";render();toast("Saved");};}
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-hsel],[data-hview],[data-hadd],[data-hedit],[data-hres],[data-hclose],[data-htype],[data-hdel]");if(!t)return;const d=t.dataset;
+  if(d.htype){document.querySelectorAll("[data-htype]").forEach(b=>b.setAttribute("aria-pressed",String(b===t)));$("#hfT").value=d.htype;return;}
+  if(d.hclose){$("#sheetRoot").innerHTML="";return;}
+  if(d.hdel){if(!confirm("Delete this entry?"))return;delete S.health[d.hdel];try{await S.db.doc("health/"+d.hdel).set({deleted:true});}catch(x){}UI.hSel=null;$("#sheetRoot").innerHTML="";render();return;}
+  if(d.hsel){UI.hSel=UI.hSel===d.hsel?null:d.hsel;const x=hList().find(q=>q.id===d.hsel);if(x)UI.hView=hPin(x).view;render();return;}
+  if(d.hview){UI.hView=d.hview;render();return;}if(d.hadd){hSheet(null);return;}if(d.hedit){hSheet(d.hedit);return;}
+  if(d.hres){const x=Object.assign({},S.health[d.hres],{status:"resolved"});S.health[d.hres]=x;try{await S.db.doc("health/"+d.hres).set(x);}catch(z){}render();}});
+
 function niggleCard(){
   const since=addD(TODAY,-55); const m={};
   Object.keys(S.log).filter(d=>d>=since).sort().forEach(d=>(S.log[d].niggles||[]).forEach(n=>{if(n.score==null||n.score==="")return;const k=nigKey(n);(m[k]=m[k]||[]).push({d,s:+n.score});}));
@@ -3789,7 +3860,7 @@ function openLogger(L){
 }
 
 /* Shell */
-const TABS=[["today","Today"],["plan","Plan"],["fitness","Performance"],["gym","Gym"],["body","Body"]];
+const TABS=[["today","Today"],["plan","Plan"],["fitness","Performance"],["gym","Gym"],["body","Health"]];
 function vMap(){return '<div id="hmSlot"></div>';}
 function mountMap(){if(window.hmMount){hmMount();return;}if(window._hmL)return;window._hmL=1;const s=document.createElement("script");s.src="heatmap.js?v=4";s.onload=()=>{if(UI.tab==="fitness")hmMount();};s.onerror=()=>{window._hmL=0;const sl=document.getElementById("hmSlot");if(sl)sl.innerHTML='<p class="sub" style="text-align:center;padding:40px 0">The map couldn\'t load. Check your connection.</p>';};document.head.appendChild(s);}
 /* Collapsible cards (Today) */
@@ -3864,7 +3935,7 @@ function sched(){if(S.db)saveCache();cancelAnimationFrame(rq);rq=requestAnimatio
 document.addEventListener("focusout",()=>setTimeout(()=>{if(pend&&!typing()&&!$("#scrim"))sched();},60));
 new MutationObserver(()=>{if(pend&&!$("#scrim"))sched();}).observe($("#sheetRoot"),{childList:true});
 render();
-const CK="mt-cache-v1",CCOLS=["weeks","runs","lifts","meals","sleep","bloods","log","notes","settings"];let _cT=0;
+const CK="mt-cache-v1",CCOLS=["weeks","runs","lifts","meals","sleep","bloods","log","notes","settings","health"];let _cT=0;
 function saveCache(){if(S.guest)return;clearTimeout(_cT);_cT=setTimeout(()=>{try{const o={t:Date.now()};CCOLS.forEach(k=>o[k]=k==="notes"?S.notes.slice(0,12):S[k]);localStorage.setItem(CK,JSON.stringify(o));}catch(e){}},1500);}
 function hydrate(){try{const o=JSON.parse(localStorage.getItem(CK)||"null");if(!o)return false;CCOLS.forEach(k=>{if(o[k]!=null)S[k]=o[k];});S.loaded=true;S.cached=o.t;return true;}catch(e){return false;}}
 function startData(){
@@ -3876,6 +3947,7 @@ function startData(){
   setTimeout(()=>{db.collection("meals").onSnapshot(s=>{S.meals={};s.docs.forEach(d=>{if(d.exists)S.meals[d.id]=d.data();});sched();},()=>{});},1200);
   db.collection("sleep").onSnapshot(s=>{S.sleep={};s.docs.forEach(d=>{if(d.exists)S.sleep[d.id]=d.data();});sched();},()=>{});
   setTimeout(()=>{db.collection("bloods").onSnapshot(s=>{S.bloods={};s.docs.forEach(d=>{if(d.exists)S.bloods[d.id]=d.data();});sched();},()=>{});},1200);
+  db.collection("health").onSnapshot(s=>{S.health={};s.docs.forEach(d=>{if(d.exists)S.health[d.id]=d.data();});sched();},()=>{});
   db.collection("log").onSnapshot(s=>{S.log={};s.docs.forEach(d=>{if(d.exists)S.log[d.id]=d.data();});sched();},()=>{});
   setTimeout(()=>{db.collection("notes").onSnapshot(s=>{S.notes=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));sched();},()=>{});},600);
   db.doc("settings/main").onSnapshot(d=>{if(d.exists)S.settings={vdot:52,goalMarathon:"2:57:00",...d.data()};sched();},()=>{});
