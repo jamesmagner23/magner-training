@@ -1,7 +1,7 @@
 /* Stacking service worker: app opens from cache instantly, updates in the background. Data is live from Supabase. */
-const CACHE = "mt-v109";
-const SHELL = ["./", "index.html", "body-map.jpg", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
-const CDN = /^(https:\/\/cdn\.jsdelivr\.net\/npm\/(@supabase|@zxing)|https:\/\/fonts\.(googleapis|gstatic)\.com|https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet|https:\/\/unpkg\.com\/maplibre-gl@)/;
+const CACHE = "mt-v110";
+const SHELL = ["./", "index.html", "body-map.jpg", "body3d.bin", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CDN = /^(https:\/\/cdn\.jsdelivr\.net\/npm\/(@supabase|@zxing|three@)|https:\/\/fonts\.(googleapis|gstatic)\.com|https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet|https:\/\/unpkg\.com\/maplibre-gl@)/;
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "mt-cdn").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

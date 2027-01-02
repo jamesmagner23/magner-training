@@ -1229,6 +1229,15 @@ html.lite .nig-q button{background:rgba(0,0,0,.05)}
 .hlist .hrow{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}.hlist .hrow:last-child{border:0}
 .hrow i{width:10px;height:10px;border-radius:50%}.hrow b{display:block;font-weight:500}.hrow small{display:block;font-size:12px;color:var(--ink3)}.hrow em{font-style:normal;text-align:right;font-size:13px}.hrow em small{text-align:right}.hrow.sel b{color:#DDF26A}
 .hf-types{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.hf-types button{font-size:13px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--ink2)}.hf-types button[aria-pressed=true]{background:#DDF26A;color:#000}
+.hb-cats{display:flex;gap:6px;overflow-x:auto;margin:12px -14px 0;padding:0 18px 2px;scrollbar-width:none}.hb-cats::-webkit-scrollbar{display:none}
+.hb-cats button{flex:none;font-size:13px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.07);color:#c9ced6}.hb-cats button i{font-style:normal;opacity:.55;margin-left:3px}.hb-cats button[aria-pressed=true]{background:#DDF26A;color:#000}.hb-cats button[aria-pressed=true] i{opacity:.6}
+.hb-3dbox{position:relative;margin:10px 0 0;border-radius:24px;overflow:hidden;background:radial-gradient(120% 70% at 50% 35%,#121820 0%,#050607 70%)}
+.hb3d-slot{height:min(118vw,500px);position:relative}.hb3d{position:absolute;inset:0}.hb3d-cv{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.hb3d-load{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;color:#8a919b;letter-spacing:.06em}
+.hb-fb{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px)}
+.hb-list{margin-top:8px}.hb-list .hrow{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 4px;text-align:left;color:#fff}
+.hrow-w{border-bottom:1px solid rgba(255,255,255,.08)}.hrow-w:last-child{border:0}.hrow-w.open{background:rgba(255,255,255,.04);border-radius:16px}.hrow-d{padding:0 12px 12px 26px}.hrow-d p{font-size:13.5px;line-height:1.45;color:#c9ced6;margin-top:6px;white-space:pre-wrap}
+.hb-list .hrow small{color:#8a919b}.hb-list .hrow.sel b,.hrow-w.open b{color:#DDF26A}
 .sheet-h{display:flex;justify-content:space-between;align-items:center}
 html.lite .hbody{background:#0b0c0e}html.lite .hbody h2,html.lite .hb-sel b{color:#fff!important}
 </style>
@@ -3085,42 +3094,111 @@ function hPin(e){const a=HAREA[e.area]||HAREA.general;let x,y;if(Array.isArray(a
 function hList(){const bl=Object.entries(S.bloods||{}).filter(([k,b])=>b&&b.date&&b.lab).map(([k,b])=>({id:'bl-'+k,type:'test',title:'Blood test'+(b.lab?' · '+b.lab:''),date:b.date,area:'general',status:'resolved',notes:'Full results in Blood tests.',auto:1}));
   const seen={};return Object.entries(S.health||{}).filter(([k,e])=>e&&!e.deleted&&e.title).map(([id,e])=>({id,...e})).concat(bl).filter(e=>{const k=e.type+e.date;if(e.auto&&seen[k])return false;seen[k]=1;return true;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
 function hAgo(d){const m=Math.round(dBetween(d,TODAY)/30.4);return m<1?'this month':m<12?m+' mo ago':(Math.round(m/12*10)/10)+' yr ago';}
-function healthCard(){const L=hList(),view=UI.hView||"front",sel=UI.hSel;
-  const cnt={};const pins=L.filter(e=>hPin(e).view===view).map(e=>{const p=Object.assign({},hPin(e)),ky=p.x+","+p.y,n=cnt[ky]=(cnt[ky]||0)+1;if(n>1)p.x+=(n%2?1:-1)*Math.ceil((n-1)/2)*22;on=e.status==="ongoing",c=HTYPES[e.type]?HTYPES[e.type][1]:"#9aa0a8";
-    return '<button type="button" class="hpin'+(on?' on':'')+(sel===e.id?' sel':'')+'" data-hsel="'+e.id+'" style="left:'+(((p.view==="back"?p.x-584:p.x))/584*100).toFixed(2)+'%;top:'+(p.y/876*100).toFixed(2)+'%;--c:'+c+'" aria-label="'+esc(e.title)+'"></button>';}).join("");
-  const y1=L.filter(e=>(e.type==="doctor"||e.type==="checkup")&&e.date>addD(TODAY,-365)).length,y0=L.filter(e=>(e.type==="doctor"||e.type==="checkup")&&e.date<=addD(TODAY,-365)&&e.date>addD(TODAY,-730)).length;
+const HSYS={all:"All",illness:"Illness",muscle:"Muscle",bone:"Bone & joint",visit:"Tests & visits"};
+function hSys(e){if(e.sys&&HSYS[e.sys])return e.sys;const t=((e.title||"")+" "+(e.notes||"")).toLowerCase();
+  if(e.type==="illness"||e.type==="symptom"||e.type==="prescription")return"illness";
+  if(e.type==="doctor"||e.type==="test"||e.type==="checkup")return"visit";
+  if(/fractur|bone|break|stress reaction|disc |disc$|joint|spine|vertebra|\bl\d\b|arthr|cartilage|menisc|ligament/.test(t))return"bone";
+  if(e.type==="injury"||/muscle|tendon|strain|tear|neuroma|nerve/.test(t))return"muscle";
+  return"visit";}
+const H3D=(()=>{let T=null,ren,scene,cam,grp,mesh,cv,wrapEl,state="idle",rotY=0,tgtY=null,auto=true,pinObjs=[],anchorCache={},raf=0,selId=null,lastView=null,lastKey="",camY=.93,camD=4.5,tCamY=.93,tCamD=4.5,glowTex=null,ringTex=null;
+  const FIG={front:[374.5,828,773],back:[792.5,826,771]},H=1.8,OFF=[[0,0],[.055,0],[-.055,0],[0,.06],[0,-.06],[.055,.06],[-.055,.06],[.055,-.06],[-.055,-.06],[.11,0],[-.11,0]];
+  function tex(inner,outer,ring){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");if(ring){x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.arc(32,32,26,0,7);x.stroke();}else{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,inner);g.addColorStop(.35,"rgba(255,255,255,.45)");g.addColorStop(1,outer);x.fillStyle=g;x.fillRect(0,0,64,64);}const t=new T.CanvasTexture(c);return t;}
+  async function init(){state="loading";
+    try{T=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js");
+      const buf=await (await fetch("body3d.bin")).arrayBuffer();const dv=new DataView(buf),nv=dv.getUint32(0,true),ni=dv.getUint32(4,true),mn=[0,1,2].map(i=>dv.getFloat32(8+i*4,true)),mx=[0,1,2].map(i=>dv.getFloat32(20+i*4,true));
+      let o=32;const qp=new Int16Array(buf,o,nv*3);o+=nv*6;o=(o+3)&~3;const qn=new Int8Array(buf,o,nv*3);o+=nv*3;o=(o+3)&~3;const idx=new Uint32Array(buf,o,ni);
+      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3);for(let i=0;i<nv*3;i++){const k=i%3;pos[i]=mn[k]+(qp[i]+32767)/65534*(mx[k]-mn[k]);nor[i]=qn[i]/127;}
+      const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setIndex(new T.BufferAttribute(idx,1));g.computeBoundingSphere();
+      cv=document.createElement("canvas");cv.className="hb3d-cv";ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
+      scene=new T.Scene();cam=new T.PerspectiveCamera(28,.75,.1,50);grp=new T.Group();scene.add(grp);
+      const mat=new T.ShaderMaterial({uniforms:{},vertexShader:"varying vec3 vN;varying vec3 vV;varying float vY;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;vY=position.y;gl_Position=projectionMatrix*mv;}",
+        fragmentShader:"varying vec3 vN;varying vec3 vV;varying float vY;void main(){vec3 n=normalize(vN);vec3 vv=normalize(vV);if(dot(n,vv)<0.)n=-n;float f=pow(1.-abs(dot(n,vv)),1.7);float l=.5+.5*dot(n,normalize(vec3(.35,.8,.55)));vec3 c=vec3(.10,.125,.16)+vec3(.24,.29,.36)*l*l+vec3(.78,.88,1.)*f*.85;gl_FragColor=vec4(c,1.);}"});
+      mesh=new T.Mesh(g,mat);grp.add(mesh);
+      const fl=new T.Mesh(new T.CircleGeometry(.55,48),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:"varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec2 u;void main(){float d=length(u)/.55;gl_FragColor=vec4(.87,.95,.42,(1.-smoothstep(.0,1.,d))*.16+smoothstep(.9,.96,d)*(1.-smoothstep(.96,1.,d))*.35);}"}));
+      fl.rotation.x=-Math.PI/2;fl.position.y=.002;grp.add(fl);
+      glowTex=tex("#fff","rgba(255,255,255,0)");ringTex=tex(0,0,1);
+      wrapEl=document.createElement("div");wrapEl.className="hb3d";wrapEl.appendChild(cv);bind();state="ready";}
+    catch(e){console.warn("3D body",e);state="failed";}
+    render();}
+  function anchor(area,side,k){const key=area+"|"+side+"|"+k;if(anchorCache[key])return anchorCache[key];const a=HAREA[area]||HAREA.general;let px,py;if(Array.isArray(a[2])){const p=side==="Left"?a[3]:a[2];px=p[0];py=p[1];}else{px=a[2];py=a[3];}
+    const v=a[1],F=FIG[v],s=H/F[2],off=OFF[k%OFF.length];let mxp=(v==="front"?1:-1)*(px-F[0])*s+off[0],myp=(F[1]-py)*s+off[1];const rc=new T.Raycaster(),z=v==="front"?5:-5,dir=new T.Vector3(0,0,v==="front"?-1:1);let hit=null;
+    for(const f of[1,.92,.84,.75,.6,.4,.2,0]){rc.set(new T.Vector3(mxp*f,myp,z),dir);const h=rc.intersectObject(mesh,false)[0];if(h){hit=h;break;}}
+    if(!hit)return null;const n=hit.face?hit.face.normal.clone():dir.clone().negate();if(n.dot(dir)>0)n.negate();const r={p:hit.point.clone().add(n.clone().multiplyScalar(.012)),n};anchorCache[key]=r;return r;}
+  function setPins(L){pinObjs.forEach(o=>grp.remove(o.g));pinObjs=[];const cnt={};
+    L.forEach(e=>{const ak=(e.area||"general")+"|"+(e.side||""),k=cnt[ak]=(cnt[ak]||0);cnt[ak]++;const a=anchor(e.area||"general",e.side||"",k);if(!a)return;
+      const col=new T.Color((HTYPES[e.type]||HTYPES.other)[1]),on=e.status==="ongoing",g=new T.Group();g.position.copy(a.p);
+      const core=new T.Mesh(new T.SphereGeometry(on?.026:.02,16,12),new T.MeshBasicMaterial({color:col,transparent:!on,opacity:on?1:.75}));g.add(core);
+      const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:on?.9:.45}));halo.scale.setScalar(on?.16:.1);g.add(halo);
+      const hit=new T.Mesh(new T.SphereGeometry(.07,8,6),new T.MeshBasicMaterial({visible:false}));hit.userData.id=e.id;g.add(hit);
+      let ring=null;if(e.id===selId){ring=new T.Sprite(new T.SpriteMaterial({map:ringTex,color:0xffffff,transparent:true,depthTest:false}));ring.scale.setScalar(.13);g.add(ring);core.scale.setScalar(1.35);}
+      grp.add(g);pinObjs.push({g,halo,on,hit,id:e.id,a,ring});});}
+  function faceAngle(p){return Math.atan2(-p.x,p.z);}
+  function near(t){let d=t-rotY;d=Math.atan2(Math.sin(d),Math.cos(d));return rotY+d;}
+  function bind(){let sx=0,sy=0,lx=0,drag=false,moved=0;
+    cv.addEventListener("pointerdown",e=>{sx=lx=e.clientX;sy=e.clientY;drag=true;moved=0;});
+    cv.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-lx;lx=e.clientX;moved=Math.max(moved,Math.abs(e.clientX-sx),Math.abs(e.clientY-sy));if(moved>4){auto=false;tgtY=null;rotY+=dx*.012;}});
+    const up=e=>{if(!drag)return;drag=false;if(moved<8){const r=cv.getBoundingClientRect(),m=new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new T.Raycaster();rc.setFromCamera(m,cam);
+        const hb=rc.intersectObject(mesh,false)[0],hs=rc.intersectObjects(pinObjs.map(o=>o.hit),false).filter(h=>!hb||h.distance<hb.distance+.08)[0];auto=false;
+        if(hs){const id=hs.object.userData.id;UI.hSel=UI.hSel===id?null:id;render();}else if(UI.hSel){UI.hSel=null;render();}}};
+    cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",()=>{drag=false;});}
+  function loop(t){raf=0;if(!wrapEl||!wrapEl.isConnected)return;const w=wrapEl.clientWidth,h=wrapEl.clientHeight;if(w&&h&&(cv.width!==Math.round(w*ren.getPixelRatio())||cv.height!==Math.round(h*ren.getPixelRatio()))){ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+    if(auto&&tgtY==null)rotY+=.0035;if(tgtY!=null){rotY+=(tgtY-rotY)*.09;if(Math.abs(tgtY-rotY)<.002){rotY=tgtY;}}
+    grp.rotation.y=rotY;camY+=(tCamY-camY)*.08;camD+=(tCamD-camD)*.08;cam.position.set(0,camY,camD);cam.lookAt(0,camY-.02,0);
+    const s=1+.5*Math.sin(t/260);pinObjs.forEach(o=>{if(o.on)o.halo.scale.setScalar(.12+.08*(.5+.5*Math.sin(t/300)));});
+    ren.render(scene,cam);raf=requestAnimationFrame(loop);}
+  function mount(L){const slot=document.getElementById("hb3dSlot");if(!slot)return;if(state==="idle"){init();return;}if(state!=="ready")return;
+    slot.appendChild(wrapEl);const key=L.map(e=>e.id+e.status+e.area+e.side+e.type).join()+"|"+UI.hSel;
+    if(key!==lastKey||UI.hSel!==selId){selId=UI.hSel||null;setPins(L);lastKey=key;
+      const so=pinObjs.find(o=>o.id===selId);if(so){tgtY=near(faceAngle(so.a.p));tCamY=Math.max(.35,Math.min(1.6,so.a.p.y));tCamD=3.0;auto=false;}else{tCamY=.93;tCamD=4.5;}}
+    const v=UI.hView||"front";if(lastView!==null&&v!==lastView){tgtY=near(v==="back"?Math.PI:0);auto=false;}lastView=v;
+    if(!raf)raf=requestAnimationFrame(loop);}
+  return {mount,get state(){return state;}};})();
+function healthCard(){const all=hList(),cat=UI.hCat||"all",mode=UI.hMode||"body",sel=UI.hSel;
+  const L=cat==="all"?all:all.filter(e=>hSys(e)===cat);const nC=k=>k==="all"?all.length:all.filter(e=>hSys(e)===k).length;
+  const y1=all.filter(e=>(e.type==="doctor"||e.type==="checkup")&&e.date>addD(TODAY,-365)).length,y0=all.filter(e=>(e.type==="doctor"||e.type==="checkup")&&e.date<=addD(TODAY,-365)&&e.date>addD(TODAY,-730)).length;
   const bl=Object.values(S.bloods||{}).filter(b=>b&&b.lab).map(b=>b.date).filter(Boolean).sort().pop(),blDue=bl?addD(bl,182):null;
-  const ck=L.filter(e=>e.type==="checkup").map(e=>e.date).sort().pop(),ckDue=ck?addD(ck,365):null;
-  const ongoing=L.filter(e=>e.status==="ongoing");const rxOn=L.filter(e=>e.type==="prescription"&&e.days&&addD(e.date,e.days)>=TODAY);
-  const ill=L.filter(e=>(e.type==="illness"||e.type==="symptom")&&e.date>addD(TODAY,-90)).length;
+  const ck=all.filter(e=>e.type==="checkup").map(e=>e.date).sort().pop(),ckDue=ck?addD(ck,365):null;
+  const ongoing=all.filter(e=>e.status==="ongoing");const rxOn=all.filter(e=>e.type==="prescription"&&e.days&&addD(e.date,e.days)>=TODAY);
+  const ill=all.filter(e=>(e.type==="illness"||e.type==="symptom")&&e.date>addD(TODAY,-90)).length;
   const due=[];if(blDue)due.push(['Blood test',blDue<=TODAY?'due now':'due '+fD(blDue),blDue<=addD(TODAY,30)]);else due.push(['Blood test','no date yet',true]);
   due.push(['GP check-up',ckDue?(ckDue<=TODAY?'due now':'due '+fD(ckDue)):'log your last one',!ckDue||ckDue<=addD(TODAY,30)]);
-  const s=sel?L.find(e=>e.id===sel)||null:null;
-  let h='<section class="hbody"><div class="hb-top"><div><span class="tl-l">Health history</span><h2>'+(ongoing.length?ongoing.length+' ongoing':'All clear')+'</h2></div><div class="hb-flip"><button type="button" data-hview="front" aria-pressed="'+(view==="front")+'">Front</button><button type="button" data-hview="back" aria-pressed="'+(view==="back")+'">Back</button></div></div>'+
-   '<div class="hb-stage"><div class="hb-fig '+view+'"><div class="hb-face f"><img src="body-map.jpg?v=1" alt="" style="object-position:0 0">'+(view==="front"?pins:'')+'</div><div class="hb-face b"><img src="body-map.jpg?v=1" alt="" style="object-position:100% 0">'+(view==="back"?pins:'')+'</div></div></div>'+
-   (s?'<div class="hb-sel"><span class="hb-t" style="--c:'+(HTYPES[s.type]||HTYPES.other)[1]+'">'+(HTYPES[s.type]||HTYPES.other)[0]+'</span><b>'+esc(s.title)+'</b><span class="sub">'+(HAREA[s.area]||HAREA.general)[0]+(s.side?' · '+s.side:'')+' · '+fD(s.date)+' · '+hAgo(s.date)+(s.status==="ongoing"?' · ongoing':'')+'</span>'+(s.med?'<p><b style="display:inline;font-size:13.5px">Rx:</b> '+esc(s.med)+(s.days?' · '+s.days+' days':'')+'</p>':'')+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'<div class="hb-act">'+(s.auto?'<button type="button" class="pillbtn ghost" data-tab="bloods">Open results</button>':'<button type="button" class="pillbtn ghost" data-hedit="'+s.id+'">Edit</button>')+(s.status==="ongoing"?'<button type="button" class="pillbtn ghost" data-hres="'+s.id+'">Mark resolved</button>':'')+'</div></div>':'<div class="hb-hint">Tap a dot to see it. Coral is ongoing or an illness or injury, blue is scans and surgery, sage is visits and tests.</div>')+
-   (ill>=2||rxOn.length?'<div class="hb-flag">'+(ill>=2?ill+' illness or symptom entries in 90 days. Worth raising the pattern with your GP.':'')+(rxOn.length?' On '+rxOn.map(r=>esc(r.med||r.title)).join(", ")+' until '+fD(addD(rxOn[0].date,rxOn[0].days))+'.':'')+'</div>':'')+
+  const s=sel?all.find(e=>e.id===sel)||null:null;const tp=e=>HTYPES[e.type]||HTYPES.other;
+  const meta=e=>tp(e)[0]+' · '+(HAREA[e.area]||HAREA.general)[0]+(e.side?' · '+e.side:'')+(e.status==="ongoing"?' · ongoing':'');
+  const det=e=>(e.med?'<p><b style="display:inline;font-size:13.5px">Rx:</b> '+esc(e.med)+(e.days?' · '+e.days+' days':'')+'</p>':'')+(e.notes?'<p>'+esc(e.notes)+'</p>':'')+'<div class="hb-act">'+(e.auto?'<button type="button" class="pillbtn ghost" data-tab="bloods">Open results</button>':'<button type="button" class="pillbtn ghost" data-hedit="'+e.id+'">Edit</button>')+(e.status==="ongoing"&&!e.auto?'<button type="button" class="pillbtn ghost" data-hres="'+e.id+'">Mark resolved</button>':'')+(mode==="list"?'<button type="button" class="pillbtn ghost" data-hshow="'+e.id+'">Show on body</button>':'')+'</div>';
+  let h='<section class="hbody"><div class="hb-top"><div><span class="tl-l">Health history</span><h2>'+(ongoing.length?ongoing.length+' ongoing':'All clear')+'</h2></div><div class="hb-flip"><button type="button" data-hmode="body" aria-pressed="'+(mode==="body")+'">Body</button><button type="button" data-hmode="list" aria-pressed="'+(mode==="list")+'">List</button></div></div>'+
+   '<div class="hb-cats">'+Object.entries(HSYS).map(([k,n])=>'<button type="button" data-hcat="'+k+'" aria-pressed="'+(cat===k)+'">'+n+' <i>'+nC(k)+'</i></button>').join("")+'</div>';
+  if(mode==="body"){const st=H3D.state;
+    if(st==="failed"){const view=UI.hView||"front",cnt={};const pins=L.filter(e=>hPin(e).view===view).map(e=>{const p=Object.assign({},hPin(e)),ky=p.x+","+p.y,n=cnt[ky]=(cnt[ky]||0)+1;if(n>1)p.x+=(n%2?1:-1)*Math.ceil((n-1)/2)*22;const on=e.status==="ongoing",c=tp(e)[1];
+        return '<button type="button" class="hpin'+(on?' on':'')+(sel===e.id?' sel':'')+'" data-hsel="'+e.id+'" style="left:'+((p.view==="back"?p.x-584:p.x)/584*100).toFixed(2)+'%;top:'+(p.y/876*100).toFixed(2)+'%;--c:'+c+'" aria-label="'+esc(e.title)+'"></button>';}).join("");
+      h+='<div class="hb-stage"><div class="hb-fig '+view+'"><div class="hb-face f"><img src="body-map.jpg?v=1" alt="">'+(view==="front"?pins:'')+'</div><div class="hb-face b"><img src="body-map.jpg?v=1" alt="">'+(view==="back"?pins:'')+'</div></div></div>';}
+    else h+='<div class="hb-3dbox"><div id="hb3dSlot" class="hb3d-slot">'+(st!=="ready"?'<div class="hb3d-load">Loading body</div>':'')+'</div><div class="hb-flip hb-fb"><button type="button" data-hview="front" aria-pressed="'+((UI.hView||"front")==="front")+'">Front</button><button type="button" data-hview="back" aria-pressed="'+(UI.hView==="back")+'">Back</button></div></div>';
+    h+=s?'<div class="hb-sel"><span class="hb-t" style="--c:'+tp(s)[1]+'">'+tp(s)[0]+' · '+HSYS[hSys(s)]+'</span><b>'+esc(s.title)+'</b><span class="sub">'+(HAREA[s.area]||HAREA.general)[0]+(s.side?' · '+s.side:'')+' · '+fD(s.date)+' · '+hAgo(s.date)+(s.status==="ongoing"?' · ongoing':'')+'</span>'+det(s)+'</div>'
+      :'<div class="hb-hint">'+(L.length?'Drag to turn. Tap a dot to open it. Pulsing dots are ongoing, faint ones are past.':'Nothing logged under '+HSYS[cat]+' yet.')+'</div>';}
+  else{h+='<div class="hb-list">'+(L.length?L.map(e=>{const o=sel===e.id;return '<div class="hrow-w'+(o?' open':'')+'"><button type="button" class="hrow" data-hsel="'+e.id+'"><i style="background:'+tp(e)[1]+(e.status==="ongoing"?';box-shadow:0 0 0 3px rgba(255,255,255,.12),0 0 10px '+tp(e)[1]:'')+'"></i><span><b>'+esc(e.title)+'</b><small>'+meta(e)+'</small></span><em>'+fD(e.date)+'<small>'+hAgo(e.date)+'</small></em></button>'+(o?'<div class="hrow-d">'+det(e)+'</div>':'')+'</div>';}).join(""):'<div class="hb-hint">Nothing logged under '+HSYS[cat]+' yet.</div>')+'</div>';}
+  h+=(ill>=2||rxOn.length?'<div class="hb-flag">'+(ill>=2?ill+' illness or symptom entries in 90 days. Worth raising the pattern with your GP.':'')+(rxOn.length?' On '+rxOn.map(r=>esc(r.med||r.title)).join(", ")+' until '+fD(addD(rxOn[0].date,rxOn[0].days))+'.':'')+'</div>':'')+
    '<div class="hb-kpis"><div><span>Doctor visits, 12 months</span><b>'+y1+'</b><small>'+(y0?(y1>y0?'up from '+y0:y1<y0?'down from '+y0:'same as before'):'first year logged')+'</small></div>'+due.map(d=>'<div class="'+(d[2]?'due':'')+'"><span>'+d[0]+'</span><b>'+d[1]+'</b></div>').join("")+'</div>'+
    '<button type="button" class="pillbtn" data-hadd="1" style="margin:14px auto 0;display:flex">Log something <i>+</i></button></section>';
-  h+='<section class="card pad hlist"><div class="eb">Timeline</div>'+(L.length?L.map(e=>{const t=HTYPES[e.type]||HTYPES.other;return '<button type="button" class="hrow'+(sel===e.id?' sel':'')+'" data-hsel="'+e.id+'"><i style="background:'+t[1]+'"></i><span><b>'+esc(e.title)+'</b><small>'+t[0]+' · '+(HAREA[e.area]||HAREA.general)[0]+(e.side?' · '+e.side:'')+(e.status==="ongoing"?' · ongoing':'')+'</small></span><em>'+fD(e.date)+'<small>'+hAgo(e.date)+'</small></em></button>';}).join(""):'<div class="empty">Nothing yet. Log illnesses, injuries, scans, surgery and doctor visits here.</div>')+'</section>';
   return h;}
 function hSheet(id){const e=id&&S.health[id]?S.health[id]:{type:"illness",date:TODAY,area:"general",side:"",status:"ongoing",title:"",notes:""};
   const opt=(o,v)=>Object.entries(o).map(([k,x])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+(Array.isArray(x)?x[0]:x)+'</option>').join("");
   $("#sheetRoot").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Health entry"><div class="sheet-h"><span class="eb">'+(id?'Edit entry':'Log to health history')+'</span><button type="button" class="pillbtn ghost" data-hclose="1">Close</button></div>'+
-   '<form id="hF" class="hf"><div class="hf-types">'+Object.entries(HTYPES).map(([k,t])=>'<button type="button" data-htype="'+k+'" aria-pressed="'+(k===e.type)+'">'+t[0]+'</button>').join("")+'</div><input type="hidden" id="hfT" value="'+e.type+'">'+
+   '<form id="hF" class="hf"><div class="hf-types">'+Object.entries(HTYPES).map(([k,t])=>'<button type="button" data-htype="'+k+'" aria-pressed="'+(k===e.type)+'">'+t[0]+'</button>').join("")+'</div><input type="hidden" id="hfT" value="'+e.type+'"><div class="eb" style="margin-top:6px">Category</div><div class="hf-types">'+Object.entries(HSYS).filter(([k])=>k!=="all").map(([k,n])=>'<button type="button" data-hsys="'+k+'" aria-pressed="'+(k===hSys(e))+'">'+n+'</button>').join("")+'</div><input type="hidden" id="hfSys" value="'+hSys(e)+'">'+
    '<div class="field"><label for="hfN">What was it?</label><input id="hfN" value="'+esc(e.title||"")+'" placeholder="e.g. Chest infection, MRI left foot, GP check-up" required></div>'+
    '<div class="grid2"><div class="field"><label for="hfD">Date</label><input id="hfD" type="date" value="'+e.date+'"></div><div class="field"><label for="hfS">Status</label><select id="hfS"><option value="ongoing"'+(e.status==="ongoing"?' selected':'')+'>Ongoing</option><option value="resolved"'+(e.status!=="ongoing"?' selected':'')+'>Resolved</option></select></div></div>'+
    '<div class="grid2"><div class="field"><label for="hfA">Where on the body</label><select id="hfA">'+opt(HAREA,e.area)+'</select></div><div class="field"><label for="hfSd">Side</label><select id="hfSd"><option value="">None</option><option'+(e.side==="Left"?' selected':'')+'>Left</option><option'+(e.side==="Right"?' selected':'')+'>Right</option></select></div></div>'+
    '<div class="grid2 hf-rx"><div class="field"><label for="hfMed">Medication and dose</label><input id="hfMed" value="'+esc(e.med||"")+'" placeholder="e.g. Amoxicillin 500 mg 3x a day"></div><div class="field"><label for="hfDays">Course (days)</label><input id="hfDays" type="number" inputmode="numeric" value="'+(e.days||"")+'"></div></div>'+
    '<div class="field"><label for="hfNo">Summary and notes</label><textarea id="hfNo" rows="4" placeholder="Symptoms, what the doctor said, results, next steps">'+esc(e.notes||"")+'</textarea></div>'+
    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" type="submit">Save</button>'+(id?'<button type="button" class="btn ghost" data-hdel="'+id+'">Delete</button>':'')+'</div></form></div></div>';
-  $("#hF").onsubmit=async ev=>{ev.preventDefault();const nid=id||($("#hfD").value+"-"+Date.now().toString(36).slice(-5));const d={type:$("#hfT").value,title:$("#hfN").value.trim(),date:$("#hfD").value||TODAY,status:$("#hfS").value,area:$("#hfA").value,side:$("#hfSd").value,notes:$("#hfNo").value.trim(),med:$("#hfMed").value.trim(),days:+$("#hfDays").value||0};
-    if(!d.title){toast("Add what it was");return;}S.health[nid]=d;try{await S.db.doc("health/"+nid).set(d);}catch(x){}UI.hSel=nid;UI.hView=hPin(d).view;$("#sheetRoot").innerHTML="";render();toast("Saved");};}
-document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-hsel],[data-hview],[data-hadd],[data-hedit],[data-hres],[data-hclose],[data-htype],[data-hdel]");if(!t)return;const d=t.dataset;
+  $("#hF").onsubmit=async ev=>{ev.preventDefault();const nid=id||($("#hfD").value+"-"+Date.now().toString(36).slice(-5));const d={type:$("#hfT").value,title:$("#hfN").value.trim(),date:$("#hfD").value||TODAY,status:$("#hfS").value,area:$("#hfA").value,side:$("#hfSd").value,notes:$("#hfNo").value.trim(),med:$("#hfMed").value.trim(),days:+$("#hfDays").value||0,sys:$("#hfSys").value};
+    if(!d.title){toast("Add what it was");return;}S.health[nid]=d;try{await S.db.doc("health/"+nid).set(d);}catch(x){}UI.hSel=nid;$("#sheetRoot").innerHTML="";render();toast("Saved");};}
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-hsel],[data-hview],[data-hadd],[data-hedit],[data-hres],[data-hclose],[data-htype],[data-hdel],[data-hsys],[data-hcat],[data-hmode],[data-hshow]");if(!t)return;const d=t.dataset;
+  if(d.hsys){document.querySelectorAll("[data-hsys]").forEach(b=>b.setAttribute("aria-pressed",String(b===t)));$("#hfSys").value=d.hsys;return;}
+  if(d.hcat){UI.hCat=d.hcat;UI.hSel=null;render();return;}if(d.hmode){UI.hMode=d.hmode;render();return;}if(d.hshow){UI.hMode="body";UI.hSel=d.hshow;render();return;}
   if(d.htype){document.querySelectorAll("[data-htype]").forEach(b=>b.setAttribute("aria-pressed",String(b===t)));$("#hfT").value=d.htype;return;}
   if(d.hclose){$("#sheetRoot").innerHTML="";return;}
   if(d.hdel){if(!confirm("Delete this entry?"))return;delete S.health[d.hdel];try{await S.db.doc("health/"+d.hdel).set({deleted:true});}catch(x){}UI.hSel=null;$("#sheetRoot").innerHTML="";render();return;}
-  if(d.hsel){UI.hSel=UI.hSel===d.hsel?null:d.hsel;const x=hList().find(q=>q.id===d.hsel);if(x)UI.hView=hPin(x).view;render();return;}
+  if(d.hsel){UI.hSel=UI.hSel===d.hsel?null:d.hsel;if(H3D.state==="failed"){const x=hList().find(q=>q.id===d.hsel);if(x)UI.hView=hPin(x).view;}render();return;}
   if(d.hview){UI.hView=d.hview;render();return;}if(d.hadd){hSheet(null);return;}if(d.hedit){hSheet(d.hedit);return;}
   if(d.hres){const x=Object.assign({},S.health[d.hres],{status:"resolved"});S.health[d.hres]=x;try{await S.db.doc("health/"+d.hres).set(x);}catch(z){}render();}});
 
@@ -3874,7 +3952,7 @@ function addCollapse(root){const st=cGet();root.querySelectorAll("section.card,s
 function guestBar(){return S.guest?'<div class="gbar"><span>Viewing James\'s training · view only'+(typeof S.guest==="string"?' · as of '+fD(S.guest):'')+'</span><button type="button" onclick="location.href=location.pathname">Exit</button></div>':'';}
 function render(){
   const y=scrollY; const v={today:vToday,plan:vPlan,fitness:vFitness,map:vFitness,gym:vGym,meals:vFuel,runs:vRuns,coach:vCoach,bloods:vBloods,body:vBody,settings:vSettings}[UI.tab]||vToday;
-  $("#app").innerHTML=guestBar()+v();
+  $("#app").innerHTML=guestBar()+v();if(UI.tab==="body"&&(UI.hMode||"body")==="body"){const c=UI.hCat||"all";H3D.mount(c==="all"?hList():hList().filter(e=>hSys(e)===c));}
   if(S.db&&!S.guest)passwordPrompt();
   {const mb=document.getElementById("moreBtn");if(mb)mb.classList.toggle("on",UI.tab==="meals"||UI.tab==="coach"||UI.tab==="settings");document.querySelectorAll("#moreMenu [data-tab]").forEach(b=>b.setAttribute("aria-current",UI.tab===b.dataset.tab?"page":"false"));}
   const NIC={"today": "<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>", "plan": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 10h16M9 3v4M15 3v4\"/>", "fitness": "<path d=\"M6 20V12M12 20V5M18 20v-9\"/>", "gym": "<path d=\"M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10\"/>", "body": "<path d=\"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z\"/>"};$("#nav").innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(UI.tab===t[0]||(t[0]==="body"&&UI.tab==="bloods")||(t[0]==="today"&&UI.tab==="meals"&&0)?"page":"false")+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(NIC[t[0]]||'')+'</svg><span>'+t[1]+'</span></button>').join("");
